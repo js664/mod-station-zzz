@@ -37,7 +37,7 @@ if html.count(f'href="{url}"') != 2 or f'href="{repo}/releases/tag/{tag}"' not i
     sys.exit("The download or release links are missing.")
 (output / "index.html").write_text(html, encoding="utf-8")
 for file in ("site.js", "style.css", "font.css", "OFL.txt", "assets/mod-station.svg",
-             "assets/Poppins-BlackItalic.woff2", "assets/OFL.txt"):
+             "assets/bangboo-peek.svg", "assets/Poppins-BlackItalic.woff2", "assets/OFL.txt"):
     (output / file).parent.mkdir(exist_ok=True)
     copyfile(source / file, output / file)
 print(f"Built download page for {tag} ({installer['size']} bytes)")

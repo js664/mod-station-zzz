@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1672" height="941" viewBox="0 0 1672 941" stroke-linecap="round" stroke-linejoin="round"><title>Mod Station | Peeking Bangboo</title><defs><filter id="soft5" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter><filter id="soft14" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14"/></filter><filter id="soft19" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="19"/></filter><linearGradient id="rim" x2=".68" y2="1"><stop offset="0" stop-color="#fff8dd"/><stop offset="0.5" stop-color="#ffed99"/><stop offset="1" stop-color="#ffc43b"/></linearGradient>
+<linearGradient id="banana" x2=".68" y2="1"><stop offset="0" stop-color="#fff38a"/><stop offset="0.5" stop-color="#ffd43a"/><stop offset="1" stop-color="#f8a117"/></linearGradient>
+<linearGradient id="inner" x2="1" y2="0"><stop offset="0" stop-color="#b76822"/><stop offset="0.5" stop-color="#ffb82d"/><stop offset="1" stop-color="#c06a16"/></linearGradient>
+<linearGradient id="thread" x2=".68" y2="1"><stop offset="0" stop-color="#f4aa27"/><stop offset="1" stop-color="#d98508"/></linearGradient>
+<linearGradient id="metal" x2=".68" y2="1"><stop offset="0" stop-color="#a69693"/><stop offset="0.5" stop-color="#dbd3cf"/><stop offset="1" stop-color="#9796ac"/></linearGradient>
+<linearGradient id="visor" x2="1" y2="0"><stop offset="0" stop-color="#131730"/><stop offset="0.5" stop-color="#292e53"/><stop offset="1" stop-color="#11132d"/></linearGradient>
+<radialGradient id="screen" cx="0.49" cy="0.7" r="0.66"><stop offset="0" stop-color="#303556"/><stop offset="0.5" stop-color="#222746"/><stop offset="1" stop-color="#11152e"/></radialGradient>
+<linearGradient id="porcelain" x2=".68" y2="1"><stop offset="0" stop-color="#a4a1c8"/><stop offset="0.5" stop-color="#eeeaf6"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="brim" x1=".2" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#ffc23c"/><stop offset="0.5" stop-color="#ffdf72"/><stop offset="1" stop-color="#fff3bf"/></linearGradient>
+<linearGradient id="underside" x1=".2" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#df8821"/><stop offset="0.5" stop-color="#984715"/><stop offset="1" stop-color="#512513"/></linearGradient>
+<linearGradient id="lemon" x2=".68" y2="1"><stop offset="0" stop-color="#fff944"/><stop offset="0.5" stop-color="#ffea13"/><stop offset="1" stop-color="#ffff40"/></linearGradient>
+<linearGradient id="hat" x2=".68" y2="1"><stop offset="0" stop-color="#fff5ad"/><stop offset="0.3333333333333333" stop-color="#ffda46"/><stop offset="0.6666666666666666" stop-color="#ffc31d"/><stop offset="1" stop-color="#ffaa05"/></linearGradient>
+<linearGradient id="piping" x2="1" y2="0"><stop offset="0" stop-color="#292c5c"/><stop offset="0.5" stop-color="#0a0e29"/><stop offset="1" stop-color="#292d56"/></linearGradient>
+<linearGradient id="blue" x2=".68" y2="1"><stop offset="0" stop-color="#0782ff"/><stop offset="0.5" stop-color="#0051f6"/><stop offset="1" stop-color="#00299e"/></linearGradient>
+<linearGradient id="shine" x2="0" y2="1"><stop offset="0" stop-color="#67d7ff"/><stop offset="0.5" stop-color="#147aff"/><stop offset="1" stop-color="#064bd9"/></linearGradient>
+<linearGradient id="hole" x2="0" y2="1"><stop offset="0" stop-color="#001c68"/><stop offset="1" stop-color="#0935a7"/></linearGradient>
+<radialGradient id="mitten" cx="0.43" cy="0.2" r="0.9"><stop offset="0" stop-color="#fff8e9"/><stop offset="0.5" stop-color="#fcebd0"/><stop offset="1" stop-color="#e2bb94"/></radialGradient>
+<clipPath id="ledge"><rect width="1672" height="755"/></clipPath></defs>
+<g id="Right-ear" inkscape:groupmode="layer" inkscape:label="Right-ear">
+<path d="M978 352C1016 275 1038 209 979 206C939 206 916 181 922 143C935 78 1021 39 1094 55C1181 74 1224 163 1217 243C1212 312 1165 373 1095 442Z" fill="url(#rim)" />
+<path d="M978 352C1016 275 1038 209 979 206C948 205 926 193 924 169C921 100 1012 48 1091 65C1172 83 1209 160 1203 236C1198 300 1162 355 1090 435Z" fill="url(#banana)" />
+<path d="M930 190C935 163 989 154 1013 191Q1027 212 1018 271C995 197 943 223 930 190Z" fill="url(#inner)" />
+<path d="M1021 82Q1130 81 1124 234Q1123 278 1092 310" fill="none" stroke="url(#thread)" stroke-width="14" stroke-dasharray="24 24"/>
+</g>
+<g id="Left-ear" inkscape:groupmode="layer" inkscape:label="Left-ear">
+<path d="M604 392C525 325 417 351 359 295C292 231 358 114 473 95C602 73 724 150 786 309Z" fill="url(#rim)" />
+<path d="M612 385C529 321 410 343 361 288C304 223 364 120 478 105C613 87 716 164 780 311Z" fill="url(#banana)" />
+<path d="M361 288C396 315 420 268 480 278C560 291 607 267 683 351L606 389C526 326 419 347 361 288Z" fill="url(#inner)" />
+<path d="M591 128Q694 163 742 288" fill="none" stroke="url(#thread)" stroke-width="13" stroke-dasharray="32 23"/>
+<ellipse cx="510" cy="178" rx="68" ry="61" fill="#393969" />
+<ellipse cx="511" cy="171" rx="65" ry="56" fill="url(#metal)" stroke="#ffeab0" stroke-width="2"/>
+<path d="M487 154L535 191M493 194L533 152" fill="none" stroke="#262b51" stroke-width="21" />
+</g>
+<g id="Brim" inkscape:groupmode="layer" inkscape:label="Brim">
+<path d="M483 673C373 678 341 660 381 611Q420 563 565 516L532 659Z" fill="url(#brim)" />
+<path d="M372 640C382 607 513 566 585 545L514 673Q355 681 372 640Z" fill="url(#underside)" />
+</g>
+<g id="Helmet" inkscape:groupmode="layer" inkscape:label="Helmet">
+<path d="M487 755C498 608 562 493 831 481C1095 469 1184 544 1208 755Z" fill="url(#porcelain)" />
+<path d="M1055 513Q1166 572 1184 755H1209Q1194 570 1055 513" fill="#fffdfa" />
+<path d="M571 755C575 645 615 550 695 507Q872 463 1045 522C1094 578 1123 675 1118 755Z" fill="url(#screen)" />
+</g>
+<g id="Left-eye" clip-path="url(#ledge)" inkscape:groupmode="layer" inkscape:label="Left-eye">
+<ellipse cx="725" cy="643" rx="72.5" ry="73" fill="none" stroke="#ffac1d" stroke-width="32" filter="url(#soft19)" opacity="0.56"/>
+<ellipse cx="725" cy="643" rx="72.5" ry="73" fill="none" stroke="#ffac1d" stroke-width="32" filter="url(#soft5)" opacity="0.25"/>
+<ellipse cx="725" cy="643" rx="72.5" ry="73" fill="none" stroke="url(#lemon)" stroke-width="32" />
+</g>
+<g id="Right-eye" clip-path="url(#ledge)" inkscape:groupmode="layer" inkscape:label="Right-eye">
+<ellipse cx="974" cy="643" rx="72.5" ry="73" fill="none" stroke="#ffac1d" stroke-width="32" filter="url(#soft19)" opacity="0.56"/>
+<ellipse cx="974" cy="643" rx="72.5" ry="73" fill="none" stroke="#ffac1d" stroke-width="32" filter="url(#soft5)" opacity="0.25"/>
+<ellipse cx="974" cy="643" rx="72.5" ry="73" fill="none" stroke="url(#lemon)" stroke-width="32" />
+</g>
+<g id="Snapback" inkscape:groupmode="layer" inkscape:label="Snapback">
+<path d="M814 319C829 251 903 255 920 319Z" fill="url(#banana)" />
+<path d="M501 608C509 440 633 289 853 292C1043 295 1162 443 1199 573L1200 601C1081 486 727 444 501 608Z" fill="url(#rim)" />
+<path d="M502 606C512 445 633 298 853 302C1043 305 1162 452 1201 592Q1182 568 1110 541C943 467 617 504 502 606Z" fill="url(#hat)" />
+<path d="M502 538Q531 533 559 531L489 557Z" fill="#ffde64" />
+<path d="M511 623C481 604 515 576 566 558C770 475 1101 468 1199 591Q1205 606 1190 620C1092 475 633 510 511 623Z" fill="url(#piping)" />
+</g>
+<g id="Blue-strap" inkscape:groupmode="layer" inkscape:label="Blue-strap">
+<path d="M799 488C786 363 1000 321 1045 474L1048 513L1021 500C1023 378 825 371 813 491Z" fill="url(#piping)" />
+<path d="M810 449C835 382 982 374 1017 450Z" fill="url(#porcelain)" />
+<path d="M802 499Q800 470 807 442C857 428 982 432 1025 448Q1042 453 1041 508L1034 520Q926 502 812 511Z" fill="url(#shine)" />
+<path d="M810 505Q806 471 814 446C873 436 992 440 1033 456Q1040 479 1040 511Z" fill="url(#blue)" />
+<path d="M801 498Q934 491 1045 509L1034 521Q905 502 812 511Z" fill="#02278d" />
+<ellipse cx="857" cy="469" rx="13" ry="12" fill="url(#hole)" />
+<ellipse cx="924" cy="469" rx="13" ry="12" fill="url(#hole)" />
+<ellipse cx="993" cy="475" rx="13" ry="12" fill="url(#hole)" />
+</g>
+<g id="Banana-pin" inkscape:groupmode="layer" inkscape:label="Banana-pin">
+<g transform="translate(10 27) scale(.97)"><path d="M662 453C612 432 679 390 715 382C728 377 719 294 769 292C812 290 830 352 805 392C842 416 789 491 757 471C701 537 581 508 662 453Z" fill="#b56315" filter="url(#soft5)" opacity="0.54" transform="translate(0 6)"/>
+<path d="M662 453C612 432 679 390 715 382C728 377 719 294 769 292C812 290 830 352 805 392C842 416 789 491 757 471C701 537 581 508 662 453Z" fill="#fffdf4" />
+<path d="M693 435C623 447 669 405 718 396C751 387 727 299 774 307C806 315 799 371 786 397C821 412 772 490 755 448C736 489 642 512 652 476Q655 470 693 435Z" fill="url(#banana)" stroke="#ea9d31" stroke-width="9"/>
+<path d="M668 424Q680 409 720 402C749 396 739 316 769 316C795 317 785 364 773 390Q749 384 730 413L721 400Q711 427 668 424Z" fill="#fff2c2" />
+<path d="M657 476Q702 463 718 430Q744 418 749 437Q714 491 657 476" fill="#ffe637" />
+</g>
+</g>
+<g id="Hand-shadows" inkscape:groupmode="layer" inkscape:label="Hand-shadows">
+<ellipse cx="479" cy="779" rx="68" ry="31" fill="#261962" filter="url(#soft14)" opacity="0.35"/>
+<ellipse cx="1194" cy="779" rx="68" ry="31" fill="#261962" filter="url(#soft14)" opacity="0.35"/>
+</g>
+<g id="Left-hand" inkscape:groupmode="layer" inkscape:label="Left-hand">
+<path d="M367 762C372 675 492 639 541 720L535 762Z" fill="url(#shine)" />
+<path d="M368 762C381 670 503 664 541 724L528 762Z" fill="url(#blue)" />
+<path d="M391 762C393 704 467 671 520 706C585 749 520 845 441 798C416 783 411 757 404 762Z" fill="url(#mitten)" />
+</g>
+<g id="Right-hand" inkscape:groupmode="layer" inkscape:label="Right-hand">
+<g transform="translate(1673 0) scale(-1 1)"><path d="M367 762C372 675 492 639 541 720L535 762Z" fill="url(#shine)" />
+<path d="M368 762C381 670 503 664 541 724L528 762Z" fill="url(#blue)" />
+<path d="M391 762C393 704 467 671 520 706C585 749 520 845 441 798C416 783 411 757 404 762Z" fill="url(#mitten)" />
+</g>
+</g>
+</svg>
