@@ -16,7 +16,7 @@ output.mkdir(parents=True, exist_ok=True)
 releases = sorted(json.load(sys.stdin), key=lambda r: r["published_at"] or "", reverse=True)
 for release in releases:
     tag = release["tag_name"]
-    if release["draft"] or not re.fullmatch(r"v?\d+\.\d+\.\d+[\w.-]*", tag):
+    if release["draft"] or not re.fullmatch(r"v?\d+\.\d+\.\d+[A-Za-z0-9.+-]*", tag):
         continue
     url = f"{repo}/releases/download/{tag}/ModStation-Setup.exe"
     installer = next((a for a in release["assets"] if a["browser_download_url"] == url
@@ -27,10 +27,12 @@ else:
     sys.exit("No published ModStation-Setup.exe found. Keeping the last successful deployment.")
 
 html = (source / "index.html").read_text(encoding="utf-8")
-html = re.sub(r"/releases/(download|tag)/v?[\d][\w.-]*", rf"/releases/\1/{tag}", html)
+# Unbuilt HTML links to the releases list. Bake in direct links for offline API fallback.
+for marker, link in (("data-installer", url), ("data-notes", f"{repo}/releases/tag/{tag}")):
+    html = html.replace(f'{marker} href="{repo}/releases"', f'{marker} href="{link}"')
 label = escape(release["name"] or tag)
 html = re.sub(r'(<a class="version" [^>]+>)[^<]+', lambda m: m[1] + label, html)
-html = re.sub(r'(<span class="size">)[^<]+', rf"\g<1>{installer['size'] / 1_000_000:.1f} MB", html)
+html = re.sub(r'(<span class="size">)[^<]*', rf"\g<1>{installer['size'] / 1_000_000:.1f} MB", html)
 if html.count(f'href="{url}"') != 2 or f'href="{repo}/releases/tag/{tag}"' not in html:
     sys.exit("The download or release links are missing.")
 (output / "index.html").write_text(html, encoding="utf-8")

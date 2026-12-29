@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe">Download for Windows x64</a></strong>
-  &nbsp; · &nbsp; <a href="https://js664.github.io/mod-station-zzz/">Website</a>
-  &nbsp; · &nbsp; <a href="https://github.com/js664/mod-station-zzz/releases/tag/v1.0.0-beta.1">Beta 1.0.0 notes</a>
+  <strong><a href="https://js664.github.io/mod-station-zzz/#download">Download for Windows x64</a></strong>
+  &nbsp; · &nbsp; <a href="#get-started">Setup guide</a>
+  &nbsp; · &nbsp; <a href="https://github.com/js664/mod-station-zzz/releases">Release notes</a>
   &nbsp; · &nbsp; <a href="https://github.com/js664/mod-station-zzz/issues">Report a bug</a>
 </p>
 
@@ -213,7 +213,7 @@ Run `tools\prepare-installer.ps1` on an x64 build machine with 7-Zip and the Vis
 
 Use tags matching Cargo versions and attach **ModStation-Setup.exe**. Beta clients check both beta and stable releases. Stable clients ignore prereleases. The updater uses GitHub’s public API and validates the downloaded length and SHA-256 digest before running the installer. A source push alone does not trigger an update.
 
-The [website](website/) deploys to GitHub Pages when a release is published or edited. Attach the installer before publishing. The build selects the newest completed Windows installer, including betas. Run **Actions → Publish website → Run workflow** to refresh the site after a late upload.
+The [website](website/) deploys to GitHub Pages when a release is published or edited. Attach the installer before publishing. The build selects the newest published release with a completed Windows installer, including betas. The page also checks for late uploads on load and keeps the built link if GitHub is unavailable. Run **Actions → Publish website → Run workflow** to refresh the site after a late upload.
 
 </details>
 

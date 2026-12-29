@@ -14,12 +14,35 @@
   <link rel="icon" type="image/svg+xml" href="assets/mod-station.svg">
   <link rel="preload" href="assets/Poppins-BlackItalic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="font.css">
-  <link rel="stylesheet" href="style.css">
-  <script src="site.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="site.js?v=2" defer></script>
   <noscript><style>nav,.actions button,.palette{display:none!important}</style></noscript>
 </head>
 <body>
   <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="bug" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M7 8h10a1 1 0 011 1v6a6 6 0 01-12 0V9a1 1 0 011-1ZM9 8V6a3 3 0 016 0v2M12 14v7M2 6l4 4m12 0 4-4M2 14h4m12 0h4M3 21l4-3m10 0 4 3"/></g></symbol>
+    <!-- Octicons mark-github, MIT License
+
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE. -->
+    <symbol id="github" viewBox="0 0 24 24"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></symbol>
     <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M1 1h10v10H1zm12 0h10v10H13zM1 13h10v10H1zm12 0h10v10H13z"/></symbol>
     <symbol id="repair" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M22 6a7 7 0 0 1-8 9l-7 7a3.6 3.6 0 0 1-5-5l7-7A7 7 0 0 1 18 2l-5 5 4 4ZM4 19a1.4 1.4 0 1 0 2.8 0A1.4 1.4 0 0 0 4 19Z"/></symbol>
     <symbol id="modules" viewBox="0 0 24 24"><path d="M2 3h9v9H2zm12 0h8v9h-8zM2 15h9v7H2zm12 0h8v7h-8z"/></symbol>
@@ -43,18 +66,24 @@
 
   <main>
     <section aria-labelledby="name">
-      <img class="hero-logo" src="assets/mod-station.svg" alt="" width="104" height="104">
-      <h1 id="name">Mod <span>Station</span></h1>
-      <p class="intro">Install mods from GameBanana and switch between saved outfits in <strong>Zenless Zone Zero.</strong></p>
+      <div class="title">
+        <div class="track" aria-hidden="true"></div>
+        <h1 id="name">Mod <span>Station</span></h1>
+        <p class="game">for Zenless Zone Zero</p>
+      </div>
+      <p class="intro">Install mods from <strong>GameBanana</strong> and switch your whole roster with a single preset.</p>
       <div class="actions">
-        <a class="pill primary ts-button" id="download" href="https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe">
+        <a class="pill primary ts-button" id="download" data-installer href="https://github.com/js664/mod-station-zzz/releases">
           <span class="disc"><svg aria-hidden="true"><use href="#windows"/></svg></span>Download for Windows
         </a>
         <button class="pill" data-open="setup" aria-haspopup="dialog">
           <span class="disc gold"><svg aria-hidden="true"><use href="#repair"/></svg></span>Setup guide
         </button>
+        <a class="pill github" href="https://github.com/js664/mod-station-zzz">
+          <span class="disc"><svg aria-hidden="true"><use href="#github"/></svg></span>GitHub
+        </a>
       </div>
-      <p class="meta"><a class="version" href="https://github.com/js664/mod-station-zzz/releases/tag/v1.0.0-beta.1" title="View release notes">Beta 1.0.0</a> <b>·</b> Windows x64 <b>·</b> <span class="size">12.0 MB</span> <b>·</b> Requires ZZMI</p>
+      <p class="meta"><a class="version" data-notes href="https://github.com/js664/mod-station-zzz/releases" title="View release notes">Releases</a> <b>·</b> Windows x64 <b>·</b> <span class="size"></span> Requires ZZMI</p>
       <div class="next" role="status"></div>
       <noscript><a href="https://github.com/js664/mod-station-zzz#get-started">View setup instructions on GitHub</a></noscript>
     </section>
@@ -63,8 +92,7 @@
   <footer>
     <div class="bar">
       <div class="links">
-        <a href="https://github.com/js664/mod-station-zzz">GitHub</a>
-        <a href="https://github.com/js664/mod-station-zzz/issues">Report a bug</a>
+        <a href="https://github.com/js664/mod-station-zzz/issues"><svg aria-hidden="true"><use href="#bug"/></svg>Report a bug</a>
       </div>
       <p>Independent fan project. Unaffiliated with HoYoverse.</p>
       <div class="palette" role="group" aria-label="Website accent color">
@@ -83,7 +111,7 @@
     </div>
     <ol>
       <li><h3>Set up ZZMI</h3><p>Install <a href="https://github.com/SpectrumQT/XXMI-Launcher" target="_blank" rel="noopener noreferrer">XXMI Launcher</a> and select ZZMI for Zenless Zone Zero.</p></li>
-      <li><h3>Open Mod Station</h3><p>Run the <a href="https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe">Windows installer</a>. Confirm the detected folder or select <strong>Choose folder</strong> to find your existing mods.</p>
+      <li><h3>Open Mod Station</h3><p>Run the <a data-installer href="https://github.com/js664/mod-station-zzz/releases">Windows installer</a>. Confirm the detected folder or select <strong>Choose folder</strong> to find your existing mods.</p>
         <button id="copy" aria-label="Copy mods folder path">
           <code>%APPDATA%\XXMI Launcher\ZZMI\Mods</code>
           <svg aria-hidden="true"><use href="#copy-icon"/></svg><span aria-live="polite">Copy</span>
@@ -131,7 +159,7 @@
     </details>
     <details name="help">
       <summary>Why does Windows warn me?</summary>
-      <p>Windows may show a SmartScreen warning for an unsigned installer. Check that you downloaded it from <a href="https://github.com/js664/mod-station-zzz/releases/tag/v1.0.0-beta.1">our GitHub release</a>. Compare its SHA-256 with the .sha256 file there before running it.</p>
+      <p>Windows may show a SmartScreen warning for an unsigned installer. Check that you downloaded it from <a data-notes href="https://github.com/js664/mod-station-zzz/releases">our GitHub release</a>. Compare its SHA-256 with the .sha256 file there before running it.</p>
     </details>
     <details name="help">
       <summary>Is this an official tool?</summary>
