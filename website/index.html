@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-color="lime">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mod Station for ZZZ | Zenless Zone Zero mod manager</title>
+  <meta name="description" content="Install GameBanana mods, switch outfits and save presets for Zenless Zone Zero. Download Mod Station for Windows and set it up with ZZMI.">
+  <meta name="theme-color" content="#101011">
+  <link rel="canonical" href="https://js664.github.io/mod-station-zzz/">
+  <meta property="og:title" content="Mod Station for ZZZ">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://js664.github.io/mod-station-zzz/">
+  <meta property="og:description" content="Browse GameBanana, switch outfits and save presets for Zenless Zone Zero on Windows.">
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="preload" href="assets/Poppins-BlackItalic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="font.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+  <noscript><style>nav,.actions button,.palette{display:none!important}</style></noscript>
+</head>
+<body>
+  <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="mark" viewBox="0 0 64 64"><path transform="translate(7 0) skewX(-12)" fill="currentColor" stroke="none" d="M1 47V17H10L17 30L24 17H33V36H25V30L17 43L9 30V47ZM24 47V39H50L39 31Q35 28 35 24Q35 17 42 17H63V25H45L58 34Q62 37 61 41Q60 47 54 47Z"/></symbol>
+    <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M1 1h10v10H1zm12 0h10v10H13zM1 13h10v10H1zm12 0h10v10H13z"/></symbol>
+    <symbol id="repair" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M22 6a7 7 0 0 1-8 9l-7 7a3.6 3.6 0 0 1-5-5l7-7A7 7 0 0 1 18 2l-5 5 4 4ZM4 19a1.4 1.4 0 1 0 2.8 0A1.4 1.4 0 0 0 4 19Z"/></symbol>
+    <symbol id="modules" viewBox="0 0 24 24"><path d="M2 3h9v9H2zm12 0h8v9h-8zM2 15h9v7H2zm12 0h8v7h-8z"/></symbol>
+    <symbol id="banana" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 16Q12 17 16 6l-2-4 4-1 1 4C26 17 11 26 2 19ZM5 19Q15 20 19 9Q17 21 5 19Z"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V3h13v1"/></symbol>
+  </defs></svg>
+
+  <header>
+    <div class="bar">
+      <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg><span>Mod Station<small>FOR ZZZ</small></span></div>
+      <nav aria-label="Product information">
+        <button class="pill" data-open="features" aria-haspopup="dialog">
+          <span class="disc orange"><svg aria-hidden="true"><use href="#modules"/></svg></span>Features
+        </button>
+        <button class="pill" data-open="help" aria-haspopup="dialog">
+          <span class="disc blue" aria-hidden="true">?</span>FAQ
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="name">
+      <h1 id="name">Mod <span>Station</span></h1>
+      <p class="intro">Install mods from GameBanana and switch between saved outfits in <strong>Zenless Zone Zero.</strong></p>
+      <div class="actions">
+        <a class="pill primary ts-button" id="download" href="https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe">
+          <span class="disc"><svg aria-hidden="true"><use href="#windows"/></svg></span>Download for Windows
+        </a>
+        <button class="pill" data-open="setup" aria-haspopup="dialog">
+          <span class="disc gold"><svg aria-hidden="true"><use href="#repair"/></svg></span>Setup guide
+        </button>
+      </div>
+      <p class="meta"><a class="version" href="https://github.com/js664/mod-station-zzz/releases/tag/v1.0.0-beta.1" title="View release notes">Beta 1.0.0</a> <b>·</b> Windows x64 <b>·</b> <span class="size">12.0 MB</span> <b>·</b> Requires ZZMI</p>
+      <div class="next" role="status"></div>
+      <noscript><a href="https://github.com/js664/mod-station-zzz#get-started">View setup instructions on GitHub</a></noscript>
+    </section>
+  </main>
+
+  <footer>
+    <div class="bar">
+      <div class="links">
+        <a href="https://github.com/js664/mod-station-zzz">GitHub</a>
+        <a href="https://github.com/js664/mod-station-zzz/issues">Report a bug</a>
+      </div>
+      <p>Independent fan project. Unaffiliated with HoYoverse.</p>
+      <div class="palette" role="group" aria-label="Website accent color">
+        <button aria-pressed="true" aria-label="Lime" data-color="lime"></button>
+        <button aria-pressed="false" aria-label="Orange" data-color="orange"></button>
+        <button aria-pressed="false" aria-label="Sky blue" data-color="blue"></button>
+        <button aria-pressed="false" aria-label="Lavender" data-color="purple"></button>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="setup" aria-labelledby="setup-title">
+    <div class="heading">
+      <h2 id="setup-title">Setup guide</h2>
+      <button class="close" aria-label="Close setup guide" autofocus></button>
+    </div>
+    <ol>
+      <li><h3>Set up ZZMI</h3><p>Install <a href="https://github.com/SpectrumQT/XXMI-Launcher" target="_blank" rel="noopener noreferrer">XXMI Launcher</a> and select ZZMI for Zenless Zone Zero.</p></li>
+      <li><h3>Open Mod Station</h3><p>Run the <a href="https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe">Windows installer</a>. Confirm the detected folder or select <strong>Choose folder</strong> to find your existing mods.</p>
+        <button id="copy" aria-label="Copy mods folder path">
+          <code>%APPDATA%\XXMI Launcher\ZZMI\Mods</code>
+          <svg aria-hidden="true"><use href="#copy-icon"/></svg><span aria-live="polite">Copy</span>
+        </button>
+      </li>
+      <li><h3>Enable a mod</h3><p>Pick a character, install an outfit from GameBanana and switch it on. Press <kbd>F10</kbd> in ZZZ to reload your mods.</p></li>
+    </ol>
+  </dialog>
+
+  <dialog id="features" aria-labelledby="features-title">
+    <div class="heading">
+      <h2 id="features-title">Features</h2>
+      <button class="close" aria-label="Close features" autofocus></button>
+    </div>
+    <ul>
+      <li><span class="disc gold"><svg aria-hidden="true"><use href="#banana"/></svg></span>
+        <h3>GameBanana</h3><p>Browse by character, bookmark mods and queue downloads inside Mod Station.</p></li>
+      <li><span class="disc blue"><svg aria-hidden="true"><use href="#modules"/></svg></span>
+        <h3>Outfit presets</h3><p>Save your outfit and settings for one character, or switch your whole roster with a global preset.</p></li>
+      <li><span class="disc orange"><svg aria-hidden="true"><use href="#repair"/></svg></span>
+        <h3>Repair</h3><p>Fix known outdated mod IDs and check for conflicts. You can roll back repairs if an outfit still looks wrong.</p></li>
+    </ul>
+  </dialog>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="heading">
+      <h2 id="help-title">FAQ</h2>
+      <button class="close" aria-label="Close FAQ" autofocus></button>
+    </div>
+    <details name="help">
+      <summary>What do I need to install?</summary>
+      <p>You need 64-bit Windows, Zenless Zone Zero and <a href="https://github.com/SpectrumQT/XXMI-Launcher">XXMI Launcher</a> with ZZMI. The installer includes the Visual C++ runtime and support for ZIP, 7z and RAR.</p>
+    </details>
+    <details name="help">
+      <summary>Can I keep my existing mods?</summary>
+      <p>Yes. Choose your existing ZZMI Mods folder during setup. To change it later, open Settings → Sidebar and select <strong>Set up on next launch</strong>.</p>
+    </details>
+    <details name="help">
+      <summary>Why is my outfit still unchanged?</summary>
+      <p>Press <kbd>F10</kbd> in game, then switch to another character and back. Check that the mod targets the outfit you have equipped.</p>
+    </details>
+    <details name="help">
+      <summary>How do I restore the original outfits?</summary>
+      <p>Open Tools, then Updates and choose Disable all mods. Press <kbd>F10</kbd> in game. Restore mods brings back your previous selection.</p>
+    </details>
+    <details name="help">
+      <summary>Why does Windows warn me?</summary>
+      <p>Windows may show a SmartScreen warning for an unsigned installer. Check that you downloaded it from <a href="https://github.com/js664/mod-station-zzz/releases/tag/v1.0.0-beta.1">our GitHub release</a>. Compare its SHA-256 with the .sha256 file there before running it.</p>
+    </details>
+    <details name="help">
+      <summary>Is this an official tool?</summary>
+      <p>No. Third-party mods can carry account risks. Check the game’s current terms before installing them.</p>
+    </details>
+  </dialog>
+</body>
+</html>

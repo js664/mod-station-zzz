@@ -1,6 +1,6 @@
 # Mod Station for ZZZ
 
-**Beta 1.0.0** · Windows x64 · [Download the installer](https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe) · [Release notes](https://github.com/js664/mod-station-zzz/releases) · [Repair guide](REPAIRS.md)
+**Beta 1.0.0** · Windows x64 · [Website](https://js664.github.io/mod-station-zzz/) · [Download the installer](https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe) · [Release notes](https://github.com/js664/mod-station-zzz/releases) · [Repair guide](REPAIRS.md)
 
 Mod Station manages Zenless Zone Zero mods for ZZMI. Browse GameBanana, queue installs, save outfits and switch your whole roster from a single window.
 
