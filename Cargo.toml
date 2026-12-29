@@ -1,0 +1,39 @@
+[package]
+name = "mod-station"
+version = "1.0.0-beta.1"
+edition = "2024"
+
+[dependencies]
+ego-tree = "0.10"
+half = "2.7.1"
+raw-window-handle = "0.6"
+unicode-segmentation = "1"
+sha2 = "0.10.9"
+semver = "1"
+futures = "0.3"
+md-5 = "0.10"
+image = { version="0.25", default-features=false, features=["jpeg","png","gif","webp"] }
+gpui = { version = "=0.2.2", default-features = false, features = ["windows-manifest"] }
+reqwest = {version = "0.12", features = ["blocking","json"]}
+serde = {version="1",features=["derive"]}
+serde_json = "1"
+anyhow = "1"
+walkdir = "2"
+tokio = { version = "1", features = ["rt", "time", "net"] }
+tempfile = "3"
+zip = {version="4",default-features=false,features=["deflate","zstd"]}
+scraper = { version = "0.25", default-features = false }
+[profile.dev]
+debug = 0
+[profile.release]
+opt-level = 1
+strip = true
+[profile.release.package.mod-station]
+opt-level = 3
+
+[build-dependencies]
+embed-resource = "3.0.12"
+
+[[bin]]
+name = "ModStation"
+path = "src/main.rs"

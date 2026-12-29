@@ -1,0 +1,416 @@
+{
+  "schema": 1,
+  "revision": 3,
+  "profiles": "d61069f",
+  "aliases": [
+    {
+      "profile": "Astra Hair",
+      "role": "uv",
+      "old": "f8b92870"
+    },
+    {
+      "profile": "Astra Legs",
+      "role": "uv",
+      "old": "da86a32e"
+    },
+    {
+      "profile": "BelleSunlight BackRibbon",
+      "role": "uv",
+      "old": "751107c4"
+    },
+    {
+      "profile": "BelleSunlight BackRibbon",
+      "role": "ib",
+      "old": "c2189ddf"
+    },
+    {
+      "profile": "BelleSunlight Body",
+      "role": "uv",
+      "old": "862dc27a"
+    },
+    {
+      "profile": "BelleSunlight Body",
+      "role": "ib",
+      "old": "860e1558"
+    },
+    {
+      "profile": "BelleSunlight Body",
+      "role": "output",
+      "old": "02c9dc4b"
+    },
+    {
+      "profile": "BelleSunlight Earring",
+      "role": "uv",
+      "old": "dde5eb66"
+    },
+    {
+      "profile": "BelleSunlight Earring",
+      "role": "ib",
+      "old": "c0fcc53d"
+    },
+    {
+      "profile": "Corin Hair",
+      "role": "uv",
+      "old": "2cf242f4"
+    },
+    {
+      "profile": "Harumasa Body",
+      "role": "uv",
+      "old": "95ee1030"
+    },
+    {
+      "profile": "Harumasa Body",
+      "role": "ib",
+      "old": "78bea30d"
+    },
+    {
+      "profile": "Harumasa Body",
+      "role": "output",
+      "old": "cafffd37"
+    },
+    {
+      "profile": "Lighter Body",
+      "role": "uv",
+      "old": "710bca71"
+    },
+    {
+      "profile": "Lighter Body",
+      "role": "uv",
+      "old": "25ad7289"
+    },
+    {
+      "profile": "Lucy Body",
+      "role": "uv",
+      "old": "00f11ea6"
+    },
+    {
+      "profile": "Lucy Body",
+      "role": "ib",
+      "old": "e0ad50ed"
+    },
+    {
+      "profile": "Lycaon Hair",
+      "role": "uv",
+      "old": "395572dc"
+    },
+    {
+      "profile": "Nekomata Body",
+      "role": "uv",
+      "old": "b5a4c084"
+    },
+    {
+      "profile": "Nekomata Legs",
+      "role": "uv",
+      "old": "70f4875e"
+    },
+    {
+      "profile": "Nicole Amillion",
+      "role": "uv",
+      "old": "077c3500"
+    },
+    {
+      "profile": "Nicole Body",
+      "role": "uv",
+      "old": "91c1b779"
+    },
+    {
+      "profile": "Nicole Body",
+      "role": "ib",
+      "old": "5a4c1ef3"
+    },
+    {
+      "profile": "Nicole Body",
+      "role": "output",
+      "old": "8cc1262b"
+    },
+    {
+      "profile": "Nicole Hair",
+      "role": "uv",
+      "old": "06e4fd79"
+    },
+    {
+      "profile": "Nicole Hair",
+      "role": "ib",
+      "old": "6847bbbd"
+    },
+    {
+      "profile": "Nicole Hair",
+      "role": "output",
+      "old": "f6344432"
+    },
+    {
+      "profile": "NicoleCutie Amillion",
+      "role": "uv",
+      "old": "077c3500"
+    },
+    {
+      "profile": "Piper Body",
+      "role": "uv",
+      "old": "a0d146b3"
+    },
+    {
+      "profile": "Piper Body",
+      "role": "uv",
+      "old": "a011f94e"
+    },
+    {
+      "profile": "Piper Hair",
+      "role": "uv",
+      "old": "8b6b17f8"
+    },
+    {
+      "profile": "Promeia Coat",
+      "role": "uv",
+      "old": "826446a7"
+    },
+    {
+      "profile": "Promeia Coat",
+      "role": "ib",
+      "old": "93f1f568"
+    },
+    {
+      "profile": "Promeia Coat",
+      "role": "uv",
+      "old": "9f083955"
+    },
+    {
+      "profile": "Promeia Coat",
+      "role": "ib",
+      "old": "68f34958"
+    },
+    {
+      "profile": "Promeia Hair",
+      "role": "uv",
+      "old": "9c0aad96"
+    },
+    {
+      "profile": "Promeia Hair",
+      "role": "ib",
+      "old": "6cca89ab"
+    },
+    {
+      "profile": "Promeia Legs",
+      "role": "uv",
+      "old": "f5fd0e92"
+    },
+    {
+      "profile": "Promeia Legs",
+      "role": "ib",
+      "old": "fd054d1d"
+    },
+    {
+      "profile": "Promeia Legs",
+      "role": "uv",
+      "old": "2918714e"
+    },
+    {
+      "profile": "Promeia Legs",
+      "role": "ib",
+      "old": "21871660"
+    },
+    {
+      "profile": "Promeia NoCoatTorso",
+      "role": "uv",
+      "old": "d99d21e0"
+    },
+    {
+      "profile": "Promeia NoCoatTorso",
+      "role": "ib",
+      "old": "62a6b4bd"
+    },
+    {
+      "profile": "Promeia Torso",
+      "role": "uv",
+      "old": "bfcfb2f7"
+    },
+    {
+      "profile": "Promeia Torso",
+      "role": "ib",
+      "old": "a633d5b7"
+    },
+    {
+      "profile": "Promeia Torso",
+      "role": "uv",
+      "old": "2a9842a1"
+    },
+    {
+      "profile": "Promeia Torso",
+      "role": "ib",
+      "old": "36e794ea"
+    },
+    {
+      "profile": "Promeia Torso",
+      "role": "output",
+      "old": "19ad87f6"
+    },
+    {
+      "profile": "SunnaMaid Body",
+      "role": "uv",
+      "old": "0c6b95ca"
+    },
+    {
+      "profile": "SunnaMaid Hair",
+      "role": "uv",
+      "old": "5e70dde6"
+    },
+    {
+      "profile": "SunnaMaid Hair",
+      "role": "ib",
+      "old": "6cc4d486"
+    },
+    {
+      "profile": "SunnaMaid Hair",
+      "role": "output",
+      "old": "22c82346"
+    },
+    {
+      "profile": "Wise Bag",
+      "role": "uv",
+      "old": "cb22cb95"
+    },
+    {
+      "profile": "Wise Hair",
+      "role": "uv",
+      "old": "fe89498c"
+    },
+    {
+      "profile": "Wise Hair",
+      "role": "ib",
+      "old": "f6cac296"
+    },
+    {
+      "profile": "Wise Hair",
+      "role": "output",
+      "old": "ba59bf09"
+    },
+    {
+      "profile": "WiseCrane Body",
+      "role": "uv",
+      "old": "a83ada4e"
+    },
+    {
+      "profile": "WiseCrane Body",
+      "role": "ib",
+      "old": "6acc1eb8"
+    },
+    {
+      "profile": "WiseCrane Body",
+      "role": "output",
+      "old": "4fa228f9"
+    },
+    {
+      "profile": "YeShunguang Body",
+      "role": "uv",
+      "old": "d1ffd339"
+    },
+    {
+      "profile": "YuzuhaSummer Body",
+      "role": "uv",
+      "old": "3d3199c5"
+    },
+    {
+      "profile": "YuzuhaSummer Body",
+      "role": "ib",
+      "old": "f34fdc84"
+    },
+    {
+      "profile": "YuzuhaSummer Body",
+      "role": "output",
+      "old": "cf3319f6"
+    },
+    {
+      "profile": "ZhuYuan Body",
+      "role": "uv",
+      "old": "160872c0"
+    },
+    {
+      "profile": "ZhuYuan Body",
+      "role": "ib",
+      "old": "a4aeb1d5"
+    }
+  ],
+  "components": [
+    {
+      "source": "11e38ebb",
+      "streams": [
+        "d4c061a8ba84eabbd91a34d3c59d3e8e728b957b68df335c8baceba69c737f09",
+        "73ad376eeb0605b91abf43b0748512e3b6164c2150c0dc407257b6559247d6cf",
+        "666cbb7c87beb1463e9c6cb46761d0aa11613eaf580ff53fc558d8488bc40f69",
+        "940449cd430c6faf82257446c8a7e76ac0967fa203a1349b88543655ea4e8c9e"
+      ],
+      "secondary": "Belle Hair",
+      "first": 30,
+      "indices": [
+        0,
+        33,
+        8,
+        9,
+        7,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        11,
+        19,
+        20,
+        4,
+        22,
+        23,
+        24,
+        25,
+        21,
+        26,
+        27,
+        28,
+        2,
+        6,
+        3,
+        5,
+        29,
+        30,
+        31,
+        32,
+        34,
+        null,
+        null,
+        1
+      ]
+    },
+    {
+      "source": "801edbf4",
+      "streams": [
+        "08ffa82ac0891748a581f63e574ba0cd88eeeb8fd9a52dfb11c2163d3a196ffb",
+        "d1f6bc97e3de7d43ccd2a5642b009f1b30794d5b8cbe4248070db3e233912eef",
+        "b9dd86445a8d4246f4c1b31a3c8ab49d9d352546751f2cb09a330c5ac7fa2223",
+        "72a0076ae4da2d61acfbd8c8717f2c00ca73f201b0819207db64bc706eea9f44"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ini": "QinyiBH.ini",
+      "identity": "0b25ebe998e107a4a14db63cf0e0963362ef2a38686719edbc94446c35039d14",
+      "files": {
+        "QinyiBody.ib": "461c9717e55f77fb0a0f153946b454c5d5da200e87e9ce409003ba855bfca164",
+        "QinyiBodyBlend.buf": "01b60010923007847b88d16b3aad7059ad1c70dfab689b06528a0160e5d828e8",
+        "QinyiBodyDiffuse.dds": "018124fc4ddd9bf7e114e2e86770b843eb84080ec66c83a03a17182b20330da1",
+        "QinyiBodyLightMap.dds": "baf9b3ecbc297c4e4af599dea43aeb5da939b55c2913d2dc9ffa76df34725e12",
+        "QinyiBodyMaterialMap.dds": "85a2d939019f1ec34224e51d29aee3dcf75f1b06736360e7cb35081562990ebc",
+        "QinyiBodyNormalMap.dds": "b219fce93b5859d50f1fab9e443872cfc86eba80cf4787d5c0f80f7e94a14c85",
+        "QinyiBodyPosition.buf": "fe1ecc4e5d983f512f679507e3e3da59a80a704df5794a1d2a64e8fc1c29717d",
+        "QinyiBodyTexcoord.buf": "ec641dd71a58e767259d3fc354a1ea6370ae3eab00822ca260a356324d101f90",
+        "QinyiFaceHeadDiffuse.dds": "64199ac4ac05406319372f94b1d8cb353cfd0bd43e6798e29216ff032c33eaec",
+        "QinyiHairA.ib": "d7e2be040b37805e8a84774dbbcabf480affe37bf789ad7f1eae891ac0a48def",
+        "QinyiHairANormalMap.dds": "9390cacdfae547c2032b5447a239a7030c720cc9e7acd7b8826542fb029909c4",
+        "QinyiHairB.ib": "6b2988a1ee9d73977f7e9a2217fc21cfab4370810c49500e23d4a85879d14182",
+        "QinyiHairBlend.buf": "07f119139ab4be5b6681af7b7f94030af3cd76d63840c276a88ce15b9f9ac08a",
+        "QinyiHairPosition.buf": "27c5f491c1c3eb97166094e978606283346fa5b9ab838814e5caf3d3e04ad98a",
+        "QinyiHairTexcoord.buf": "68d6b2fc568d54684a86b7823443838dc592099bd4cc889bdf601f5c4c666301"
+      }
+    }
+  ]
+}

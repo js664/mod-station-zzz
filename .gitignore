@@ -1,0 +1,29 @@
+# Local state and build output
+/target/
+/dist/
+/.taste-skill/
+/.vscode/
+/.idea/
+.env*
+*.log
+*.tmp
+*.pdb
+*.exe
+*.zip
+*.7z
+*.rar
+*.mstation
+# Never commit locally installed content, repair logs or client data.
+/Mods/
+/ZZMI/
+/Pictures/
+/Archive/
+/Backups/
+/Repairs/
+*.ini
+*.dds
+*.buf
+*.ib
+*.modmanager.json
+*.lnk
+

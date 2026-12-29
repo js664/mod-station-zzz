@@ -1,0 +1,60 @@
+[
+  {
+    "hooks": {
+      "ac48fc8a": "e56b3fdf",
+      "e015297d": "9cc30b79"
+    },
+    "parts": [
+      "Face"
+    ],
+    "source": "Ellen",
+    "target": "EllenCampus",
+    "textures": {}
+  },
+  {
+    "hooks": {
+      "9cc30b79": "e015297d",
+      "e56b3fdf": "ac48fc8a"
+    },
+    "parts": [
+      "Face"
+    ],
+    "source": "EllenCampus",
+    "target": "Ellen",
+    "textures": {}
+  },
+  {
+    "hooks": {},
+    "parts": [
+      "Accessories",
+      "Hair",
+      "LowerBody",
+      "UpperBody"
+    ],
+    "source": "Manato",
+    "target": "ManatoWhite",
+    "textures": {
+      "81a04fa6": "c11e3a48",
+      "9e78d2c7": "efd9e33e",
+      "b9654ab9": "d97b73ec",
+      "fdc49789": "b467ed79"
+    }
+  },
+  {
+    "hooks": {},
+    "parts": [
+      "Accessories",
+      "Hair",
+      "LowerBody",
+      "UpperBody"
+    ],
+    "source": "ManatoWhite",
+    "target": "Manato",
+    "textures": {
+      "b467ed79": "fdc49789",
+      "c11e3a48": "81a04fa6",
+      "d97b73ec": "b9654ab9",
+      "efd9e33e": "9e78d2c7"
+    }
+  }
+]
