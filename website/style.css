@@ -87,9 +87,25 @@ main {
   place-items: center;
   text-align: center;
   padding: clamp(60px,10vh,128px) 20px;
-  background:
-    radial-gradient(ellipse at 50% 46%, transparent 6%, #0c0c0d99 74%, #09090acf),
-    repeating-linear-gradient(135deg,#151516 0 42px,#18181a 42px 84px);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #151516;
+}
+main::before,main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+main::before {
+  /* One stripe pair repeats every 60px when moving along both axes. */
+  inset: 0 -60px -60px 0;
+  background: repeating-linear-gradient(135deg,#151516 0 42.4264px,#18181a 42.4264px 84.8528px);
+}
+main::after {
+  background: radial-gradient(ellipse at 50% 46%, transparent 6%, #0c0c0d99 74%, #09090acf);
 }
 section { position: relative; width: 100%; padding-bottom: 1.5vh }
 h1 {
@@ -283,6 +299,7 @@ details p { padding: 4px 14px 12px }
   main { padding-bottom: max(64px, min(10svh,84px)) }
   .next:not(:empty) { position: static }
 }
+@keyframes drift { to { transform: translate(-60px,-60px) } }
 @keyframes peek {
   from { translate: 0 80%; clip-path: inset(0 0 100%) }
   75% { translate: 0 0; clip-path: inset(0 0 19.77%) }
@@ -295,6 +312,7 @@ details p { padding: 4px 14px 12px }
 @keyframes rise { from { opacity:0; transform:translateY(12px) } }
 @keyframes shine { to { transform:translateX(100%) skewX(-26deg) } }
 @media (prefers-reduced-motion:no-preference) {
+  main::before { animation: drift 18s linear infinite }
   .peek { animation: peek .62s .3s var(--ease) backwards }
   .hero-logo { animation: pop .46s var(--ease) }
   h1 { animation: arrive .48s var(--ease) }
