@@ -39,12 +39,6 @@ try { setAccent(localStorage.getItem('mod-station-accent')); } catch {}
 colors.forEach(button => button.addEventListener('click', () => {
   if (button.getAttribute('aria-pressed') === 'true') return;
   setAccent(button.dataset.color);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.querySelector('.track').animate([
-      { filter: 'brightness(1.7)', transform: 'translate(-54%, -50%)' },
-      { filter: 'brightness(1)', transform: 'translate(-50%, -50%)' }
-    ], { duration: 450, easing: 'cubic-bezier(.18,.75,.22,1)' });
-  }
   try { localStorage.setItem('mod-station-accent', button.dataset.color); } catch {}
 }));
 
