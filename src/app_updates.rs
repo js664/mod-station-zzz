@@ -226,7 +226,7 @@ impl Ui {
         .detach();
     }
     pub(super) fn check_recipes(&mut self, cx: &mut Context<Self>) {
-        if self.check.updating_rules {
+        if !self.tools.settings.repair_alpha || self.check.updating_rules {
             return;
         }
         self.check.updating_rules = true;

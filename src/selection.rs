@@ -79,6 +79,9 @@ impl Ui {
         Ok(paths)
     }
     pub(super) fn run_picked(&mut self, remove: bool, cx: &mut Context<Self>) {
+        if !remove && !self.tools.settings.repair_alpha {
+            return;
+        }
         let result = (|| -> anyhow::Result<()> {
             let paths = self.checked_selection()?;
             if remove {
@@ -150,14 +153,14 @@ impl Ui {
                         }))
                     }),
             )
-            .child(
+            .when(self.tools.settings.repair_alpha, |d| d.child(
                 action("repair-picked", "repair", 0xff8a30)
                     .child("Repair")
                     .when(n == 0, |d| d.opacity(0.45))
                     .when(n > 0, |d| {
                         d.on_click(cx.listener(|s, _, _, cx| s.run_picked(false, cx)))
                     }),
-            )
+            ))
             .child(
                 skin::command("remove-picked", "trash", 0xff634a)
                     .pr(px(10.))

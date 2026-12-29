@@ -363,6 +363,18 @@ pub(super) fn run(settings: Settings, batch: Batch, meter: &Meter) -> Result<App
 mod tests {
     use super::*;
     use std::sync::mpsc;
+    #[test]
+    fn importing_preferences_preserves_local_repair_consent() {
+        for local in [false, true] {
+            let mut current = Settings::default();
+            current.repair_alpha = local;
+            let mut incoming = Settings::default();
+            incoming.repair_alpha = !local;
+            let merged = merge_settings(&current, &incoming, &BTreeMap::new(), true, false);
+            assert_eq!(merged.repair_alpha, local);
+        }
+    }
+
     fn setup(base: &Path, linked: bool) -> Result<(Vec<PathBuf>, Settings, store::Catalog)> {
         let dir = base.join("Wise/Outfit");
         fs::create_dir_all(dir.join("Skin"))?;

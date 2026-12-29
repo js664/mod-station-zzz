@@ -120,7 +120,7 @@ impl Ui {
                         1 if label == "Paused" => "Queue paused",
                         1 => "Downloads and history",
                         2 => "Manage storage",
-                        _ => "Tools · Updates, presets, repair and disable all",
+                        _ => "Tools · Updates, presets and more",
                     })
                 })
                 .into()
@@ -271,38 +271,41 @@ impl Ui {
             };
             let m = &self.mods[i];
             let backup = m.has_repair && m.target.as_ref().is_none_or(|t| t.current == t.source);
-            menu = menu.heading("Mod actions").action(
-                menu_action("repair", "repair", "Repair", 0xff8100).on_click(cx.listener(
-                    move |s, _, _, cx| {
-                        s.library_flyout = None;
-                        s.check_mod(i, false, cx)
-                    },
-                )),
-            );
-            if backup {
-                menu = menu
-                    .action(
-                        menu_action("previous-logs", "read", "Repair logs", 0x9fe0ff).on_click(
-                            cx.listener(move |s, _, _, cx| {
-                                s.library_flyout = None;
-                                let _ = Command::new("explorer.exe")
-                                    .arg(repair::history(&s.mods[i].path))
-                                    .spawn();
-                                cx.notify()
-                            }),
-                        ),
-                    )
-                    .action(
-                        menu_action("restore-mod", "reset", "Roll back repair", 0xffb876).on_click(
-                            cx.listener(move |s, _, _, cx| {
-                                s.library_flyout = None;
-                                s.check_mod(i, true, cx)
-                            }),
-                        ),
-                    );
+            menu = menu.heading("Mod actions");
+            if self.tools.settings.repair_alpha {
+                menu = menu.action(
+                    menu_action("repair", "repair", "Repair", 0xff8100).on_click(cx.listener(
+                        move |s, _, _, cx| {
+                            s.library_flyout = None;
+                            s.check_mod(i, false, cx)
+                        },
+                    )),
+                );
+                if backup {
+                    menu = menu
+                        .action(
+                            menu_action("previous-logs", "read", "Repair logs", 0x9fe0ff).on_click(
+                                cx.listener(move |s, _, _, cx| {
+                                    s.library_flyout = None;
+                                    let _ = Command::new("explorer.exe")
+                                        .arg(repair::history(&s.mods[i].path))
+                                        .spawn();
+                                    cx.notify()
+                                }),
+                            ),
+                        )
+                        .action(
+                            menu_action("restore-mod", "reset", "Roll back repair", 0xffb876).on_click(
+                                cx.listener(move |s, _, _, cx| {
+                                    s.library_flyout = None;
+                                    s.check_mod(i, true, cx)
+                                }),
+                            ),
+                        );
+                }
+                menu = menu.line();
             }
             menu = menu
-                .line()
                 .action(
                     menu_action("folder", "folder", "Open folder", 0x27c6ff).on_click(cx.listener(
                         move |s, _, _, cx| {

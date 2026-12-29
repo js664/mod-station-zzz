@@ -23,7 +23,7 @@
 4. **Try an outfit.** Choose a character and install a mod from GameBanana. Switch it on, then press <kbd>F10</kbd> in ZZZ.
 
 > [!IMPORTANT]
-> This is an unofficial beta. Back up your mods before making bulk changes and check the game’s rules before using third-party mods.
+> Mod Station is an unofficial tool. Back up your mods before making bulk changes and check the game’s rules before using third-party mods.
 
 <details>
 <summary><strong>Where is my Mods folder?</strong></summary>
@@ -177,7 +177,7 @@ Right-click a library card and choose **Archive** to keep its files outside ZZMI
 | **Creator profiles** | Open a creator from a store listing, a linked library mod or **Following → Creators**. The banner uses their filtered mod covers. Collapse it for a larger grid. **Mods** lets you search, sort, bookmark and install their ZZZ uploads. **About** shows their public title and GameBanana account stats. Following is local to Mod Station. **Back** or **Esc** returns to the previous mod. The banana button opens their full GameBanana profile in your browser. |
 | **Presets** | Save, edit, duplicate or reconnect character and global presets. **Transfer** exports your library and settings. |
 | **Queue / Downloads** | Pause, resume, reorder, retry or cancel. The queue remembers where you left off when the app closes. New installs start disabled. The installer supports ZIP, RAR and 7z out of the box. |
-| **Repair** | Fix supported outfit draws, IDs and texture bindings across your library. Restore missing files on individual mods and roll back changes. See the [repair guide](REPAIRS.md). |
+| **Repair (early alpha, opt-in)** | Try to fix supported outfit draws, IDs and texture bindings across your library. Restore missing files on individual mods and roll back changes. See the [repair guide](REPAIRS.md). |
 | **Storage** | Find large mods and review a selection before deleting. Permanent deletion skips the Recycle Bin. |
 
 **Shortcuts** &nbsp; <kbd>Ctrl</kbd> + <kbd>F</kbd> Search &nbsp; · &nbsp; <kbd>F5</kbd> Rescan &nbsp; · &nbsp; <kbd>Esc</kbd> Back &nbsp; · &nbsp; <kbd>Ctrl</kbd> + <kbd>Z</kbd> Undo &nbsp; · &nbsp; <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> Quick switcher
@@ -191,7 +191,9 @@ Click the update icon beside Settings for the installed version, release notes, 
 
 </details>
 
-### Repair
+### Repair (early alpha)
+
+Repair is off by default, including on upgrades. To try it, open **Settings → Sidebar → Mod repair** and confirm **Enable alpha**. This reveals the repair actions described in this guide. Most broken outfits may still fail. Back up your mods and test one at a time. Disabling the feature hides the actions and preserves your edits and rollback history.
 
 If an outfit looks wrong after a switch, press <kbd>F10</kbd> in ZZZ, then switch away from the character and back. If it still looks wrong, check which base outfit the mod replaces. The [repair guide](REPAIRS.md) covers supported fixes, backups and rollback.
 

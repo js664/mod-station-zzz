@@ -1044,7 +1044,7 @@ impl Ui {
                     "with-all",
                     Mode::Offline,
                     "Offline backup",
-                    "Include every installed mod file, including disabled outfits, custom textures and repairs. No downloads needed.",
+                    "Include every installed mod file, including disabled outfits and custom textures. No downloads needed.",
                 ),
             ] {
                 let on = p.mode == mode;

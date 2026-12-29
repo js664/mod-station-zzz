@@ -526,7 +526,7 @@ impl Ui {
     }
 
     pub(super) fn open_tools(&mut self, page: Page, cx: &mut Context<Self>) {
-        if self.tools.bulk.stop.is_some() {
+        if (page == Page::Repair && !self.tools.settings.repair_alpha) || self.tools.bulk.stop.is_some() {
             return;
         }
         self.reset_panels();
@@ -551,7 +551,7 @@ impl Ui {
         self.sort_menu = false;
         self.types.open = false;
         self.tools.menu = None;
-        self.tools.bulk.undoable = !bulk::previous().is_empty();
+        self.tools.bulk.undoable = page == Page::Repair && !bulk::previous().is_empty();
         if page == Page::Updates && !self.tools.scanned {
             self.check_updates(cx)
         }
@@ -962,6 +962,9 @@ impl Ui {
         .into_iter()
         .enumerate()
         {
+            if tab == Page::Repair && !t.settings.repair_alpha {
+                continue;
+            }
             nav = nav.child(
                 control(
                     ("tab", i),
@@ -983,7 +986,7 @@ impl Ui {
                     Page::Updates if self.layout_width() < 810. => "Updates",
                     Page::Updates => "Update center",
                     Page::Presets => "Presets",
-                    Page::Repair => "Bulk repair",
+                    Page::Repair => "Bulk repair · Early alpha",
                     Page::Sound => "Interaction sounds",
                     Page::Folders => unreachable!(),
                 },

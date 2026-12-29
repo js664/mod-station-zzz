@@ -1010,6 +1010,9 @@ impl Ui {
         preferences::modal().child(panel)
     }
     fn repair_group(&mut self, cx: &mut Context<Self>) {
+        if !self.tools.settings.repair_alpha {
+            return;
+        }
         let Some(f) = self.tools.settings.mod_folders.get(self.folders.index) else {
             return;
         };
@@ -1217,7 +1220,7 @@ impl Ui {
                     ))
                 })
                 .when(
-                    choices.iter().any(|r| {
+                    self.tools.settings.repair_alpha && choices.iter().any(|r| {
                         selected.contains(&r.key)
                             && scope.is_none_or(|a| a.eq_ignore_ascii_case(&r.agent))
                     }),

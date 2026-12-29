@@ -1,5 +1,8 @@
 # Repairing outfits in Mod Station for ZZZ
 
+> [!WARNING]
+> Repair is in early alpha and often fails. It starts disabled. Open **Settings → Sidebar → Mod repair** and choose **Enable alpha** to try it. Back up your files first. Disabling Repair hides the tools, including rollback, and preserves the existing files and backups.
+
 ## Confidence and local repair memory
 
 **High confidence** means Repair made a change and matched the verified draws to their mesh outputs without unresolved warnings. **Limited confidence** means the file checks cover only part of the result or there was no change to verify. **Experimental** marks estimated skin weights. **Incomplete** points to missing files or unresolved checks. Only a player can confirm how the outfit looks in ZZZ.

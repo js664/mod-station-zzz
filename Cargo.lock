@@ -2827,7 +2827,7 @@ dependencies = [
 
 [[package]]
 name = "mod-station"
-version = "1.0.0-beta.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "ego-tree",

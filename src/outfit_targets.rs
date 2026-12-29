@@ -680,7 +680,7 @@ fn convert_part(
     let uv = stream(m, tex.value("vb1"), stride)?;
     ensure!(
         pos.len() == n * 40 && blend.len() == n * 32 && uv.len() == n * stride,
-        "Run Repair to match the vertex counts first"
+        "The vertex counts do not match this outfit"
     );
     let draws = m
         .resolve_draws(p, true)
@@ -1171,7 +1171,7 @@ fn render_model(m: &Model<'_>, src: &str, target: &str) -> Result<Output> {
             };
             ensure!(
                 revisions.next().is_none(),
-                "Run Repair to identify the original mesh version first"
+                "Could not identify the original mesh version"
             );
             Some(rev)
         };

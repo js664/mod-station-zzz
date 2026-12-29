@@ -14,6 +14,8 @@ use walkdir::WalkDir;
 #[serde(default)]
 pub struct Settings {
     pub manual: bool,
+    // Local consent. Transfer imports deliberately leave this preference alone.
+    pub repair_alpha: bool,
     pub wardrobe: crate::wardrobe::Policy,
     pub controls: crate::controls::Bindings,
     pub artwork: Option<u8>,

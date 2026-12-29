@@ -181,6 +181,72 @@ impl Ui {
         }
         section
     }
+    fn set_repair_alpha(&mut self, enable: bool, cx: &mut Context<Self>) {
+        if enable && !self.repair_prompt {
+            return;
+        }
+        self.repair_prompt = false;
+        if self.check.busy || self.check.updating_rules || self.tools.bulk.stop.is_some() {
+            self.say("Wait for the current task to finish", true);
+            cx.notify();
+            return;
+        }
+        let previous = self.tools.settings.repair_alpha;
+        self.tools.settings.repair_alpha = enable;
+        if let Err(e) = self.tools.settings.save() {
+            self.tools.settings.repair_alpha = previous;
+            self.say(format!("Couldn't save settings · {e}"), true);
+        } else if !enable {
+            self.check = repair_ui::Panel::default();
+            self.tools.repair_selection = None;
+            if self.tools.page == Some(manager::Page::Repair) {
+                self.tools.page = None;
+                self.tools.note.clear();
+            }
+        }
+        cx.notify();
+    }
+
+    fn repair_preference(&self, cx: &mut Context<Self>) -> Div {
+        let on = self.tools.settings.repair_alpha;
+        row().gap_2().child(
+            col().flex_1()
+                .child(row().gap_2()
+                    .child(text("Mod repair", 15., WHITE).font_weight(FontWeight::BOLD))
+                    .child(text("EARLY ALPHA", 11., 0xffb16c).font_weight(FontWeight::BOLD)))
+                .child(text("Show experimental tools for fixing outdated mods.", 12., DIM))
+        ).child(
+            btn("repair-opt-in").child(if on { "On" } else { "Off" })
+                .child(self.motion.track(usize::MAX - 41, on))
+                .on_click(cx.listener(|s, _, _, cx| {
+                    if s.tools.settings.repair_alpha {
+                        s.set_repair_alpha(false, cx);
+                    } else {
+                        s.repair_prompt = true;
+                        cx.notify();
+                    }
+                }))
+        )
+    }
+
+    fn repair_warning(&self, cx: &mut Context<Self>) -> Div {
+        modal().child(panel(432.)
+            .child(text("EARLY ALPHA", 12., 0xffb16c).font_weight(FontWeight::BOLD))
+            .child(text("Enable mod repair?", 22., WHITE).font_weight(FontWeight::BOLD))
+            .child(div().text_size(px(15.)).text_color(rgb(WHITE))
+                .child("Repair rarely works yet. It can miss broken outfits or make a working mod look worse."))
+            .child(div().text_size(px(13.)).text_color(rgb(DIM))
+                .child("Running Repair changes mod files. Back them up first and test one outfit at a time. Turning this off hides the tools and keeps your changes."))
+            .child(row().gap_2().justify_end()
+                .child(btn("cancel-repair-alpha").child("Keep off")
+                    .on_click(cx.listener(|s, _, _, cx| {
+                        s.repair_prompt = false;
+                        cx.notify();
+                    })))
+                .child(primary("confirm-repair-alpha").child("Enable alpha")
+                    .on_click(cx.listener(|s, _, _, cx| s.set_repair_alpha(true, cx))))))
+    }
+
     pub fn preferences_view(&self, cx: &mut Context<Self>) -> Div {
         let warnings = !self.tools.settings.mute_conflicts;
         let mut header = row()
@@ -239,6 +305,7 @@ impl Ui {
               .child(setup::settings(cx))
               .child(self.character_sort_preferences(cx))
               .child(self.deletion_preferences(cx))
+              .child(self.repair_preference(cx))
               .child(self.swap_options(cx))
               .child(row().gap_2().child(col().flex_1().child(text("Conflict warnings",15.,WHITE).font_weight(FontWeight::BOLD))
                 .child(text("Warn when enabled mods overlap and keep a reminder in the sidebar.",12.,DIM)))
@@ -258,11 +325,24 @@ impl Ui {
                         .overflow_y_scroll()
                         .child(main.flex_none()),
                 ),
-        )
+        ).when(self.repair_prompt, |d| d.child(self.repair_warning(cx)))
     }
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn repair_requires_consent_on_fresh_and_upgraded_installs() {
+        use super::Settings;
+        assert!(!Settings::default().repair_alpha);
+        let mut settings: Settings = serde_json::from_str(r#"{"manual":true}"#).unwrap();
+        assert!(!settings.repair_alpha);
+        for on in [true, false] {
+            settings.repair_alpha = on;
+            let stored = serde_json::to_vec(&settings).unwrap();
+            let loaded: Settings = serde_json::from_slice(&stored).unwrap();
+            assert_eq!(loaded.repair_alpha, on);
+        }
+    }
     #[test]
     fn grid_options_fit_and_always_grow() {
         for width in 710..=3840 {

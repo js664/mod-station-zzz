@@ -69,6 +69,9 @@ fn run(
 }
 impl Ui {
     pub fn begin_bulk(&mut self, undo: bool, cx: &mut Context<Self>) {
+        if !self.tools.settings.repair_alpha {
+            return;
+        }
         if let Err(e) = self.bulk_start(undo, cx) {
             self.tools.note = e.to_string()
         }

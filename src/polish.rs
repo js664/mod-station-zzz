@@ -367,9 +367,9 @@ impl Ui {
                             .on_click(cx.listener(move |s, _, _, cx| s.switch(i, cx))),
                     )
                     .child(self.star_mod(i, cx).relative().top(px(0.)).right(px(0.)))
-                    .child(self.description_button(i, details < if m.outdated { 424. } else { 380. }, cx))
+                    .child(self.description_button(i, details < if self.tools.settings.repair_alpha && m.outdated { 424. } else { 380. }, cx))
                     .child(self.more_button(true,cx))
-                    .when(m.outdated, |d| d.child(action("suggest-repair", "repair", 0xff8100)
+                    .when(self.tools.settings.repair_alpha && m.outdated, |d| d.child(action("suggest-repair", "repair", 0xff8100)
                         .when(details >= 494., |d|d.child("Repair"))
                         .when(details < 494., |d|d.w(px(35.)).px_0())
                         .tooltip(|_,cx|cx.new(|_|Tip("Older game references detected · Repair")).into())

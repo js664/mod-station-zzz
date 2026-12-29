@@ -627,7 +627,7 @@ impl Ui {
         self.run_repair(undo, normalize, false, cx)
     }
     fn run_repair(&mut self, undo: bool, normalize: bool, restore: bool, cx: &mut Context<Self>) {
-        if self.check.busy {
+        if !self.tools.settings.repair_alpha || self.check.busy {
             return;
         }
         let root = self.check.root.clone();
@@ -785,6 +785,9 @@ impl Ui {
         cx.notify()
     }
     pub(super) fn check_mod(&mut self, i: usize, undo: bool, cx: &mut Context<Self>) {
+        if !self.tools.settings.repair_alpha {
+            return;
+        }
         if self
             .mods
             .get(i)
@@ -870,7 +873,7 @@ impl Ui {
                 .min_w_0()
                 .flex_1()
                 .overflow_hidden()
-                .child(text("MOD REPAIR", 11., DIM))
+                .child(text("MOD REPAIR · EARLY ALPHA", 11., WARNING))
                 .child(text(name, size, WHITE)),
         );
         if !p.busy {

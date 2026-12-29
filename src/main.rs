@@ -360,6 +360,7 @@ struct Ui {
     fx: feedback::State,
     app_update: app_updates::Updater,
     prefs: bool,
+    repair_prompt: bool,
     quick: Option<WindowHandle<quick::Quick>>,
     appearance: bool,
     pending_reload: bool,
@@ -527,6 +528,7 @@ impl Ui {
             fx: Default::default(),
             app_update: Default::default(),
             prefs: false,
+            repair_prompt: false,
             quick: None,
             appearance: false,
             pending_reload: false,
@@ -2176,6 +2178,13 @@ impl Ui {
             self.editor_key(key, cx);
             return;
         }
+        if self.prefs && self.repair_prompt {
+            if k == "escape" {
+                self.repair_prompt = false;
+                cx.notify();
+            }
+            return;
+        }
         if self.prefs || self.app_update.open || self.alerts.open {
             if k == "escape" {
                 self.prefs = false;
@@ -2893,7 +2902,7 @@ impl Ui {
                 .border_color(rgb(DARK))
                 .border_2(),
         );
-        let outdated = !shop && self.mods[i].outdated;
+        let outdated = self.tools.settings.repair_alpha && !shop && self.mods[i].outdated;
         let older = if shop {
             self.results[i].older
         } else {
@@ -3612,7 +3621,7 @@ impl Render for Ui {
         }
         let page = if self.tools.page.is_some() {
             Some(self.manager_view(cx))
-        } else if self.check.open {
+        } else if self.tools.settings.repair_alpha && self.check.open {
             Some(self.check_view(cx))
         } else if self.storage.open {
             Some(self.storage_view(content_height, cx))

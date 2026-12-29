@@ -362,7 +362,11 @@ impl Ui {
         let mut menu = Menu::new(CARD_WIDTH)
             .add(self.menu_title(i, cx), 36.)
             .action(pair(Power, Star, cx))
-            .action(pair(Repair, Files, cx))
+            .action(if self.tools.settings.repair_alpha {
+                pair(Repair, Files, cx)
+            } else {
+                row().flex_none().child(self.card_action(i, Files, cx).w_full())
+            })
             .line()
             .action(self.card_action(i, Organize, cx))
             .action(self.card_action(i, Cover, cx));
