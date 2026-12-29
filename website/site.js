@@ -26,7 +26,6 @@ document.querySelectorAll('[data-open]').forEach(button => {
     if (event.clientX < rect.left || event.clientX > rect.right ||
         event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
   });
-  panel.addEventListener('close', () => button.focus({preventScroll:true}));
 });
 
 document.getElementById('download').addEventListener('click', () => {
