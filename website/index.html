@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://js664.github.io/mod-station-zzz/">
   <meta property="og:description" content="Browse GameBanana, switch outfits and save presets for Zenless Zone Zero on Windows.">
-  <link rel="icon" href="assets/icon.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/mod-station.svg">
   <link rel="preload" href="assets/Poppins-BlackItalic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="font.css">
   <link rel="stylesheet" href="style.css">
@@ -20,7 +20,6 @@
 </head>
 <body>
   <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
-    <symbol id="mark" viewBox="0 0 64 64"><path transform="translate(7 0) skewX(-12)" fill="currentColor" stroke="none" d="M1 47V17H10L17 30L24 17H33V36H25V30L17 43L9 30V47ZM24 47V39H50L39 31Q35 28 35 24Q35 17 42 17H63V25H45L58 34Q62 37 61 41Q60 47 54 47Z"/></symbol>
     <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M1 1h10v10H1zm12 0h10v10H13zM1 13h10v10H1zm12 0h10v10H13z"/></symbol>
     <symbol id="repair" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M22 6a7 7 0 0 1-8 9l-7 7a3.6 3.6 0 0 1-5-5l7-7A7 7 0 0 1 18 2l-5 5 4 4ZM4 19a1.4 1.4 0 1 0 2.8 0A1.4 1.4 0 0 0 4 19Z"/></symbol>
     <symbol id="modules" viewBox="0 0 24 24"><path d="M2 3h9v9H2zm12 0h8v9h-8zM2 15h9v7H2zm12 0h8v7h-8z"/></symbol>
@@ -30,7 +29,7 @@
 
   <header>
     <div class="bar">
-      <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg><span>Mod Station<small>FOR ZZZ</small></span></div>
+      <div class="brand"><img src="assets/mod-station.svg" width="48" height="48" alt=""><span>Mod Station<small>FOR ZZZ</small></span></div>
       <nav aria-label="Product information">
         <button class="pill" data-open="features" aria-haspopup="dialog">
           <span class="disc orange"><svg aria-hidden="true"><use href="#modules"/></svg></span>Features
@@ -44,6 +43,7 @@
 
   <main>
     <section aria-labelledby="name">
+      <img class="hero-logo" src="assets/mod-station.svg" alt="" width="104" height="104">
       <h1 id="name">Mod <span>Station</span></h1>
       <p class="intro">Install mods from GameBanana and switch between saved outfits in <strong>Zenless Zone Zero.</strong></p>
       <div class="actions">

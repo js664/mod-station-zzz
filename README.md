@@ -1,56 +1,36 @@
-# Mod Station for ZZZ
+<p align="center">
+  <a href="https://js664.github.io/mod-station-zzz/"><img src="website/assets/mod-station.svg" width="128" height="128" alt="Mod Station's Banana Bangboo"></a>
+</p>
 
-**Beta 1.0.0** · Windows x64 · [Website](https://js664.github.io/mod-station-zzz/) · [Download the installer](https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe) · [Release notes](https://github.com/js664/mod-station-zzz/releases) · [Repair guide](REPAIRS.md)
+<h1 align="center">Mod Station for ZZZ</h1>
 
-Mod Station manages Zenless Zone Zero mods for ZZMI. Browse GameBanana, queue installs, save outfits and switch your whole roster from a single window.
+<p align="center">
+  Browse GameBanana, save outfits and switch your whole roster in Zenless Zone Zero.
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/js664/mod-station-zzz/releases/download/v1.0.0-beta.1/ModStation-Setup.exe">Download for Windows x64</a></strong>
+  &nbsp; · &nbsp; <a href="https://js664.github.io/mod-station-zzz/">Website</a>
+  &nbsp; · &nbsp; <a href="https://github.com/js664/mod-station-zzz/releases/tag/v1.0.0-beta.1">Beta 1.0.0 notes</a>
+  &nbsp; · &nbsp; <a href="https://github.com/js664/mod-station-zzz/issues">Report a bug</a>
+</p>
 
 ## Get started
 
-1. Set up [XXMI Launcher](https://github.com/SpectrumQT/XXMI-Launcher) with ZZMI for Zenless Zone Zero.
-2. Run **ModStation-Setup.exe** and open **Mod Station for ZZZ** from Start. The installer includes the x64 Visual C++ runtime and support for ZIP, 7z and RAR. No separate 7-Zip, GitHub CLI or Rust installation is needed.
-3. Confirm the location in setup. If detection misses it, select **Choose folder** and pick the XXMI Launcher, ZZMI or Mods directory. The app checks access to the library and its parent before starting downloads.
-4. Pick a character, enable a mod and press **F10** in ZZZ to reload ZZMI.
+1. **Set up ZZMI.** Install [XXMI Launcher](https://github.com/SpectrumQT/XXMI-Launcher) and select ZZMI for Zenless Zone Zero.
+2. **Install Mod Station.** Run `ModStation-Setup.exe` and open **Mod Station for ZZZ** from Start. ZIP, 7z, RAR and the Visual C++ runtime are included.
+3. **Connect your library.** Confirm the detected folder or select **Choose folder** and pick the XXMI Launcher, ZZMI or Mods directory. Mod Station checks that it can write to the library and its parent.
+4. **Try an outfit.** Choose a character and install a mod from GameBanana. Switch it on, then press <kbd>F10</kbd> in ZZZ.
 
-The default location is `%APPDATA%\XXMI Launcher\ZZMI\Mods`. Organize manually installed files as `Mods\Character\Mod name\mod.ini`. To switch locations later, finish your downloads and use **Settings → Sidebar → Set up on next launch**. Advanced profiles can set `MODSTATION_MODS` to an absolute path to bypass detection.
+> [!IMPORTANT]
+> This is an unofficial beta. Back up your mods before making bulk changes and check the game’s rules before using third-party mods.
 
-This is an unofficial beta. Back up your mod library before making bulk changes. Check the game’s rules before using third-party mods.
+<details>
+<summary><strong>Where is my Mods folder?</strong></summary>
 
-## Outfit controls
+The default location is `%APPDATA%\XXMI Launcher\ZZMI\Mods`. Organize manually installed files as `Mods\Character\Mod name\mod.ini`. To switch locations later, finish your downloads and use **Settings → Sidebar → Set up on next launch**. Advanced profiles can set `MODSTATION_MODS` to an absolute path to bypass detection. The installer works without a separate installation of 7-Zip, GitHub CLI or Rust.
 
-The **NSFW** switch in the bottom left controls actual ZZMI outfits. Open it or press **Ctrl+Shift+N** to review active mods. GameBanana ratings and name matches provide starting labels. Check unrated items and click any row to correct a match. **Show all** includes disabled mods. **Save labels** leaves your outfit selection alone.
-
-Choose **Pause** and press **F10 in ZZZ**. Mod Station remembers the outfits it disabled, including across restarts. Turn the switch back on to restore that set and press **F10** again. The store filter is independent. A preset that would enable a paused outfit must wait until you restore it.
-
-## Library shortcuts
-
-- **Middle-click** a mod to toggle it. **Ctrl+Z** steps back through up to 20 consecutive outfit switches. Deletion remains permanent.
-- **Double-click** a sidebar portrait to randomize its outfit. **Ctrl+Shift+R** randomizes the current character.
-- **Right-click** a cover for the menu or hold the button for the action wheel. Click a command or slide and release. **Esc** dismisses the wheel.
-- Drop up to 25 ZIP, RAR or 7z archives on a sidebar character or the open library. Confirm the destination to install them disabled. The installer includes 7-Zip for RAR and 7z.
-- **Settings → Controls** changes shortcuts and mouse behavior. **Settings → Appearance** adjusts character artwork or turns it off. Reduce motion also skips the startup animation.
-
-- **Ctrl+click** a cover to select it. **Shift+click** adds a range in the current view. Drag one cover or a selection onto a sidebar folder to organize mods without moving their files.
-- **Right-click** a character to revisit recent outfits or randomize. Right-click a mod to change its cover. Drag to frame the picture and adjust the zoom.
-- **Ctrl+wheel** resizes library and store covers. Use the mouse thumb buttons or **Alt+Left** and **Alt+Right** for navigation. Scroll through photos in the full-screen viewer.
-- Open **Settings → Appearance** for accent color, patterns, sidebar width, motion and optional sounds.
-- In **Storage → Duplicates**, review matching copies before permanent deletion. **Select disabled** skips enabled mods. Copies saved in folders, favorites or presets are protected. Each group keeps a verified copy.
-
-## Inside the app
-
-Right-click a library card and choose **Archive** to keep its files outside ZZMI. In **Storage**, filter to **Archived**, select one cover and click **Restore** to return it disabled. Restoring never replaces an installed mod. **Delete** permanently removes the selected folders after confirmation and skips the Recycle Bin.
-
-| | |
-| --- | --- |
-| **Disable all mods** | Open **Tools → Updates → Disable all mods**. Review the enabled count and confirm. This includes Other. **Restore mods** brings back the previous switches, even after restart. Disabling again replaces that restore point. Press **F10** after either action. |
-| **Library** | Toggle a mod without losing your place. Open its cover to edit a shortcut. Click **Default** beside Characters to sort by recent mod changes. Switch back there or in **Settings**. Pinned characters keep their own section. |
-| **Store** | Browse all ZZZ mods or one character. Switch between **Gallery** and **Description** while the file list stays visible. Open **Description** in the library for the creator’s notes or an included readme. Click the bookmark on a cover or mod page to save it. **Bookmarks** searches saved titles and authors. Click the **Installed** badge to open your local copy, even when disabled. A count such as **1/3 installed** means other files are available. **Other version** means your installed file is no longer listed. **Hide installed** keeps listings with uninstalled files visible. Matching uses GameBanana IDs in the local install receipt. Manually copied folders without IDs cannot be matched reliably. |
-| **Creator profiles** | Open a creator from a store listing, a linked library mod or **Following → Creators**. The banner uses their filtered mod covers. Collapse it for a larger grid. **Mods** lets you search, sort, bookmark and install their ZZZ uploads. **About** shows their public title and GameBanana account stats. Following is local to Mod Station. **Back** or **Esc** returns to the previous mod. The banana button opens their full GameBanana profile in your browser. |
-| **Presets** | Save, edit, duplicate or reconnect character and global presets. **Transfer** exports your library and settings. |
-| **Queue / Downloads** | Pause, resume, reorder, retry or cancel. The queue remembers where you left off when the app closes. New installs start disabled. The installer supports ZIP, RAR and 7z out of the box. |
-| **Repair** | Fix supported outfit draws, IDs and texture bindings across your library. Restore missing files on individual mods and roll back changes. See the [repair guide](REPAIRS.md). |
-| **Storage** | Find large mods and review a selection before deleting. Permanent deletion skips the Recycle Bin. |
-
-**Shortcuts** &nbsp; <kbd>Ctrl</kbd> + <kbd>F</kbd> Search &nbsp; · &nbsp; <kbd>F5</kbd> Rescan &nbsp; · &nbsp; <kbd>Esc</kbd> Back &nbsp; · &nbsp; <kbd>Ctrl</kbd> + <kbd>Z</kbd> Undo &nbsp; · &nbsp; <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> Quick switcher
+</details>
 
 <details>
 <summary><strong>Where are my settings and backups?</strong></summary>
@@ -72,7 +52,38 @@ Press **F10** with ZZMI running. After first enabling **Settings → F10 swap pr
 
 </details>
 
-## Discover mods
+## Everyday controls
+
+| To do this | Use |
+| :--- | :--- |
+| Toggle an outfit | Middle-click its cover |
+| Undo a switch | <kbd>Ctrl</kbd> + <kbd>Z</kbd> |
+| Open the quick switcher | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> |
+| Search your library | <kbd>Ctrl</kbd> + <kbd>F</kbd> |
+| Rescan your mods | <kbd>F5</kbd> |
+| Apply changes in ZZZ | <kbd>F10</kbd> |
+
+<details>
+<summary><strong>Library shortcuts</strong></summary>
+
+- **Middle-click** a mod to toggle it. **Ctrl+Z** steps back through up to 20 consecutive outfit switches. Deletion remains permanent.
+- **Double-click** a sidebar portrait to randomize its outfit. **Ctrl+Shift+R** randomizes the current character.
+- **Right-click** a cover for the menu or hold the button for the action wheel. Click a command or slide and release. **Esc** dismisses the wheel.
+- Drop up to 25 ZIP, RAR or 7z archives on a sidebar character or the open library. Confirm the destination to install them disabled. The installer includes 7-Zip for RAR and 7z.
+- **Settings → Controls** changes shortcuts and mouse behavior. **Settings → Appearance** adjusts character artwork or turns it off. Reduce motion also skips the startup animation.
+
+- **Ctrl+click** a cover to select it. **Shift+click** adds a range in the current view. Drag one cover or a selection onto a sidebar folder to organize mods without moving their files.
+- **Right-click** a character to revisit recent outfits or randomize. Right-click a mod to change its cover. Drag to frame the picture and adjust the zoom.
+- **Ctrl+wheel** resizes library and store covers. Use the mouse thumb buttons or **Alt+Left** and **Alt+Right** for navigation. Scroll through photos in the full-screen viewer.
+- Open **Settings → Appearance** for accent color, patterns, sidebar width, motion and optional sounds.
+- In **Storage → Duplicates**, review matching copies before permanent deletion. **Select disabled** skips enabled mods. Copies saved in folders, favorites or presets are protected. Each group keeps a verified copy.
+
+</details>
+
+## Guides
+
+<details>
+<summary><strong>Discover mods</strong></summary>
 
 **For You** combines new and updated releases, chart leaders, favorite characters and followed creators. Ranking runs locally using favorites, follows, bookmarks, downloads and outfits you enable. It does not record clicks or viewing time. When enough choices are available, every fifth slot explores outside those preferences. Repeated creators and characters move down. Hover a cover badge to see why a mod appears.
 
@@ -84,33 +95,10 @@ The first visit needs two observations at least ten minutes apart. Hover a gain 
 
 The design draws on [X’s Home Mixer](https://github.com/xai-org/x-algorithm/tree/303c941ad2758d42e51c1224782d25782e9dcdb6/home-mixer) for combining sources, filtering candidates and reducing creator repetition. Mod Station uses its own local scoring rules. GameBanana receives normal catalog requests including character categories and creator IDs.
 
-## Build from source
+</details>
 
-Use current stable Rust with the Windows x64 MSVC toolchain, Visual Studio C++ Build Tools, a Windows SDK and 7-Zip for the archive test.
-
-```powershell
-cargo test --release --locked
-cargo build --release --locked
-```
-
-Open `target\release\ModStation.exe`. The app uses Rust and [GPUI](https://www.gpui.rs/). The checked-in repair tables are sufficient to build the app.
-
-## Before you install mods
-
-Only install files from authors you trust. Archive checks cannot verify what a shader or script does. Store ratings come from GameBanana and can be incomplete. The app contacts GameBanana for catalog data, previews and downloads.
-
-This is an independent fan project. It includes no game client, launcher, mod packs or personal library data. Zenless Zone Zero and GameBanana belong to their respective owners.
-
-
-## Installer and app updates
-
-Run `tools\prepare-installer.ps1` on an x64 build machine with 7-Zip and the Visual Studio redistributable files. This stages 7-Zip 26.06, its corresponding source and license notices and Microsoft’s app-local runtime in `target\installer-deps`. The script verifies release checksums and the runtime signature. Build the release as above and compile `ModStation.iss` with Inno Setup 6 on Windows. The default executable path is `target\release\ModStation.exe`. For a custom Cargo target directory, pass `"/DBuildDir=$env:CARGO_TARGET_DIR\release"` to ISCC. Distribute `dist\ModStation-Setup.exe`. The installer registers a per-user uninstaller. Removing the application keeps the mod library, settings and archives.
-
-Use tags matching Cargo versions and attach **ModStation-Setup.exe**. Beta clients check both beta and stable releases. Stable clients ignore prereleases. The updater uses GitHub’s public API and validates the downloaded length and SHA-256 digest before running the installer. A source push alone does not trigger an update.
-
-Click the update icon beside Settings for the installed version, release notes, and manual checks. Checks run at startup and every six hours. The update icon turns yellow when a newer stable installer is available. Opt in to **Auto-update** to stage a verified installer and run it on normal exit when transfers and repairs are idle. Restart & install applies it immediately. This control is separate from the GameBanana mod updater.
-
-## Switching presets
+<details>
+<summary><strong>Switching presets</strong></summary>
 
 - Click the preset bar at the top of the library. Select the character tab to switch only their mods, or **Global** to save or apply a setup across all characters and Other. The current preset name and accent appear in the header.
 - **Save current setup** opens the name field in place. Enter a unique name and choose **Save & use**. Press Escape to cancel. Choose **Apply** to switch, **Reapply** to restore the saved settings or **Unlink preset** to keep your current mods without an active preset.
@@ -124,7 +112,19 @@ Click the update icon beside Settings for the installed version, release notes, 
 - When a folder moves, check the suggested match and click **Reconnect**. If the editor has no unique match, click **Choose replacement** and select a cover. **Remove from preset** only removes the saved link.
 - Open the floating switcher with **Ctrl+Shift+Q** while Mod Station has focus or click the arrow beside the logo. Use **1** for mods, **2** for character presets and **3** for global presets. Pin it to keep it above other windows. After pressing **F10** in ZZZ, click the pending indicator to clear it. Mod Station does not monitor keyboard input in the game.
 
-## Move a library or make a backup
+</details>
+
+<details>
+<summary><strong>Outfit controls</strong></summary>
+
+The **NSFW** switch in the bottom left controls actual ZZMI outfits. Open it or press **Ctrl+Shift+N** to review active mods. GameBanana ratings and name matches provide starting labels. Check unrated items and click any row to correct a match. **Show all** includes disabled mods. **Save labels** leaves your outfit selection alone.
+
+Choose **Pause** and press **F10 in ZZZ**. Mod Station remembers the outfits it disabled, including across restarts. Turn the switch back on to restore that set and press **F10** again. The store filter is independent. A preset that would enable a paused outfit must wait until you restore it.
+
+</details>
+
+<details>
+<summary><strong>Move a library or make a backup</strong></summary>
 
 1. Open **Manage → Transfer**. In a narrow window, look for the two arrows. Export to a new `.mstation` file outside the Mods folder.
 2. Choose **Transfer** for a smaller package. It saves GameBanana file IDs and checksums, INIs, customizations, local mods and files that cannot be linked to an exact download. Choose **Offline backup** to include all supported files from enabled and disabled mods. Keep an offline copy if a mod might be removed or you have manually changed assets.
@@ -134,7 +134,10 @@ Click the update icon beside Settings for the installed version, release notes, 
 
 Packages may contain private settings and mod assets. Keep them private, and only import files you trust. The package excludes the game, launcher, ZZMI files outside mod folders, archived removals, download history and old backup directories. The receiving PC keeps its content filter, automatic update preferences and warning settings. A linked file can disappear from GameBanana after export. An offline backup avoids this dependency.
 
-## Managing your library
+</details>
+
+<details>
+<summary><strong>Managing your library</strong></summary>
 
 - **Settings → Hide creator popups in all mods** suppresses standard ZZMI “Created by” and “Made by” messages. Press **F10** after changing the setting. The helper applies automatically to newly enabled outfits, leaves other messages visible and never edits the author’s INI.
 - Star characters directly from the sidebar. **Other** stays pinned above Favorites and Characters. It collects UI, Bangboo, uncategorized skins, miscellaneous mods and unknown folders. Filter by type, then click the sort button to cycle through default, A-Z, newest and largest. Select All acts on the current filter.
@@ -158,3 +161,64 @@ Packages may contain private settings and mod assets. Keep them private, and onl
 - Use the gear beside the update icon to reorder navigation and library sections, collapse groups or reset the sidebar. Search includes folded groups. Windows animation preferences control motion.
 - **Open mod** appears after installation. After it fades, use Downloads → View in library.
 - Possible conflicts flag enabled mods within one character or category that override overlapping game resources. Conditions can make a pair compatible. Dismiss keeps the reminder until the overlap clears. Settings lets you mute warnings. Right-click a mod to edit its name or cover. Both stores offer Hide installed. Sound and volume are in the manager.
+
+</details>
+
+<details>
+<summary><strong>Inside the app</strong></summary>
+
+Right-click a library card and choose **Archive** to keep its files outside ZZMI. In **Storage**, filter to **Archived**, select one cover and click **Restore** to return it disabled. Restoring never replaces an installed mod. **Delete** permanently removes the selected folders after confirmation and skips the Recycle Bin.
+
+| Feature | How it works |
+| --- | --- |
+| **Disable all mods** | Open **Tools → Updates → Disable all mods**. Review the enabled count and confirm. This includes Other. **Restore mods** brings back the previous switches, even after restart. Disabling again replaces that restore point. Press **F10** after either action. |
+| **Library** | Toggle a mod without losing your place. Open its cover to edit a shortcut. Click **Default** beside Characters to sort by recent mod changes. Switch back there or in **Settings**. Pinned characters keep their own section. |
+| **Store** | Browse all ZZZ mods or one character. Switch between **Gallery** and **Description** while the file list stays visible. Open **Description** in the library for the creator’s notes or an included readme. Click the bookmark on a cover or mod page to save it. **Bookmarks** searches saved titles and authors. Click the **Installed** badge to open your local copy, even when disabled. A count such as **1/3 installed** means other files are available. **Other version** means your installed file is no longer listed. **Hide installed** keeps listings with uninstalled files visible. Matching uses GameBanana IDs in the local install receipt. Manually copied folders without IDs cannot be matched reliably. |
+| **Creator profiles** | Open a creator from a store listing, a linked library mod or **Following → Creators**. The banner uses their filtered mod covers. Collapse it for a larger grid. **Mods** lets you search, sort, bookmark and install their ZZZ uploads. **About** shows their public title and GameBanana account stats. Following is local to Mod Station. **Back** or **Esc** returns to the previous mod. The banana button opens their full GameBanana profile in your browser. |
+| **Presets** | Save, edit, duplicate or reconnect character and global presets. **Transfer** exports your library and settings. |
+| **Queue / Downloads** | Pause, resume, reorder, retry or cancel. The queue remembers where you left off when the app closes. New installs start disabled. The installer supports ZIP, RAR and 7z out of the box. |
+| **Repair** | Fix supported outfit draws, IDs and texture bindings across your library. Restore missing files on individual mods and roll back changes. See the [repair guide](REPAIRS.md). |
+| **Storage** | Find large mods and review a selection before deleting. Permanent deletion skips the Recycle Bin. |
+
+**Shortcuts** &nbsp; <kbd>Ctrl</kbd> + <kbd>F</kbd> Search &nbsp; · &nbsp; <kbd>F5</kbd> Rescan &nbsp; · &nbsp; <kbd>Esc</kbd> Back &nbsp; · &nbsp; <kbd>Ctrl</kbd> + <kbd>Z</kbd> Undo &nbsp; · &nbsp; <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> Quick switcher
+
+</details>
+
+<details>
+<summary><strong>App updates</strong></summary>
+
+Click the update icon beside Settings for the installed version, release notes, and manual checks. Checks run at startup and every six hours. The update icon turns yellow when a newer stable installer is available. Opt in to **Auto-update** to stage a verified installer and run it on normal exit when transfers and repairs are idle. Restart & install applies it immediately. This control is separate from the GameBanana mod updater.
+
+</details>
+
+### Repair
+
+If an outfit looks wrong after a switch, press <kbd>F10</kbd> in ZZZ, then switch away from the character and back. If it still looks wrong, check which base outfit the mod replaces. The [repair guide](REPAIRS.md) covers supported fixes, backups and rollback.
+
+## Build from source
+
+Use current stable Rust with the Windows x64 MSVC toolchain, Visual Studio C++ Build Tools, a Windows SDK and 7-Zip for the archive test.
+
+```powershell
+cargo test --release --locked
+cargo build --release --locked
+```
+
+Open `target\release\ModStation.exe`. The app uses Rust and [GPUI](https://www.gpui.rs/). The checked-in repair tables are sufficient to build the app.
+
+<details>
+<summary><strong>Installer and app updates</strong></summary>
+
+Run `tools\prepare-installer.ps1` on an x64 build machine with 7-Zip and the Visual Studio redistributable files. This stages 7-Zip 26.06, its corresponding source and license notices and Microsoft’s app-local runtime in `target\installer-deps`. The script verifies release checksums and the runtime signature. Build the release as above and compile `ModStation.iss` with Inno Setup 6 on Windows. The default executable path is `target\release\ModStation.exe`. For a custom Cargo target directory, pass `"/DBuildDir=$env:CARGO_TARGET_DIR\release"` to ISCC. Distribute `dist\ModStation-Setup.exe`. The installer registers a per-user uninstaller. Removing the application keeps the mod library, settings and archives.
+
+Use tags matching Cargo versions and attach **ModStation-Setup.exe**. Beta clients check both beta and stable releases. Stable clients ignore prereleases. The updater uses GitHub’s public API and validates the downloaded length and SHA-256 digest before running the installer. A source push alone does not trigger an update.
+
+The [website](website/) deploys to GitHub Pages when a release is published or edited. Attach the installer before publishing. The build selects the newest completed Windows installer, including betas. Run **Actions → Publish website → Run workflow** to refresh the site after a late upload.
+
+</details>
+
+## Before you install mods
+
+Only install files from authors you trust. Archive checks cannot verify what a shader or script does. Store ratings come from GameBanana and can be incomplete. The app contacts GameBanana for catalog data, previews and downloads.
+
+This is an independent fan project. It includes no game client, launcher, mod packs or personal library data. Zenless Zone Zero and GameBanana belong to their respective owners.

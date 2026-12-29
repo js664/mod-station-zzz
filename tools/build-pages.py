@@ -34,7 +34,7 @@ html = re.sub(r'(<span class="size">)[^<]+', rf"\g<1>{installer['size'] / 1_000_
 if html.count(f'href="{url}"') != 2 or f'href="{repo}/releases/tag/{tag}"' not in html:
     sys.exit("The download or release links are missing.")
 (output / "index.html").write_text(html, encoding="utf-8")
-for file in ("site.js", "style.css", "font.css", "OFL.txt", "assets/icon.svg",
+for file in ("site.js", "style.css", "font.css", "OFL.txt", "assets/mod-station.svg",
              "assets/Poppins-BlackItalic.woff2", "assets/OFL.txt"):
     (output / file).parent.mkdir(exist_ok=True)
     copyfile(source / file, output / file)

@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="75 83 640 640" stroke-linecap="round" stroke-linejoin="round">
+<title>Mod Station — Banana Bangboo</title>
+<defs>
+<filter id="blur6" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="blur12" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="blur43" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="43"/></filter>
+<linearGradient id="blue" x2=".7" y2="1"><stop offset="0" stop-color="#415cf9"/><stop offset="0.2" stop-color="#3653ef"/><stop offset="0.4" stop-color="#565afc"/><stop offset="0.6" stop-color="#6495fc"/><stop offset="0.8" stop-color="#54adff"/><stop offset="1" stop-color="#9ff4ff"/></linearGradient>
+<radialGradient id="shade" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#2437c9"/><stop offset="1" stop-color="#2437c9" stop-opacity="0"/></radialGradient>
+<linearGradient id="edge" x2=".7" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#ffffff" stop-opacity=".24"/><stop offset="1" stop-color="#ffffff" stop-opacity=".86"/></linearGradient>
+<linearGradient id="gold" x2=".7" y2="1"><stop offset="0" stop-color="#fff2cb"/><stop offset="0.5" stop-color="#ffdf65"/><stop offset="1" stop-color="#ffc337"/></linearGradient>
+<linearGradient id="fold" x2="1" y2=".2"><stop offset="0" stop-color="#885137"/><stop offset="0.5" stop-color="#fbb849"/><stop offset="1" stop-color="#c67b33"/></linearGradient>
+<linearGradient id="tip" x2=".7" y2="1"><stop offset="0" stop-color="#ca9a73"/><stop offset="1" stop-color="#774a3a"/></linearGradient>
+<linearGradient id="button" x2=".7" y2="1"><stop offset="0" stop-color="#b59491"/><stop offset="0.5" stop-color="#d4c7c3"/><stop offset="1" stop-color="#9292ac"/></linearGradient>
+<linearGradient id="brim" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#ffc25b"/><stop offset="1" stop-color="#ffdc7c"/></linearGradient>
+<linearGradient id="under" x2="1" y2=".2"><stop offset="0" stop-color="#b27b49"/><stop offset="0.5" stop-color="#493451"/><stop offset="1" stop-color="#242249"/></linearGradient>
+<linearGradient id="shell" x2=".7" y2="1"><stop offset="0" stop-color="#bdbbed"/><stop offset="0.5" stop-color="#e6e4fa"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="rim" x2="1" y2=".2"><stop offset="0" stop-color="#fffaff"/><stop offset="0.5" stop-color="#d5d6ef"/><stop offset="1" stop-color="#fffeff"/></linearGradient>
+<radialGradient id="glass" cx="0.51" cy="0.64" r="0.68"><stop offset="0" stop-color="#303862"/><stop offset="0.5" stop-color="#23294e"/><stop offset="1" stop-color="#181b39"/></radialGradient>
+<linearGradient id="cap" x2=".7" y2="1"><stop offset="0" stop-color="#fff1c5"/><stop offset="0.5" stop-color="#ffdb66"/><stop offset="1" stop-color="#ffc237"/></linearGradient>
+<linearGradient id="panel" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#ffb647"/><stop offset="1" stop-color="#ffc455"/></linearGradient>
+<linearGradient id="strap" x2=".7" y2="1"><stop offset="0" stop-color="#29294d"/><stop offset="0.5" stop-color="#636392"/><stop offset="1" stop-color="#242a54"/></linearGradient>
+<linearGradient id="plastic" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#3050c8"/><stop offset="0.5" stop-color="#678dff"/><stop offset="1" stop-color="#3a5bd3"/></linearGradient>
+<radialGradient id="knot" cx="0.85" cy="0.5" r="0.81"><stop offset="0" stop-color="#e9a43e"/><stop offset="0.5" stop-color="#ffda64"/><stop offset="1" stop-color="#fff8e9"/></radialGradient>
+<linearGradient id="wrapper" x2=".7" y2="1"><stop offset="0" stop-color="#ffc03d"/><stop offset="0.3333333333333333" stop-color="#ffd451"/><stop offset="0.6666666666666666" stop-color="#ffc441"/><stop offset="1" stop-color="#ffe59e"/></linearGradient>
+<linearGradient id="seam" x2=".7" y2="1"><stop offset="0" stop-color="#e8a03e"/><stop offset="0.5" stop-color="#ffb643"/><stop offset="1" stop-color="#f7c369"/></linearGradient>
+<clipPath id="tile"><path d="M258 93H532C628 93 701 166 701 263V540C701 636 626 712 531 712H258C162 712 88 637 88 540V262C88 166 161 93 258 93Z"/></clipPath>
+</defs>
+<g id="App-tile">
+<path d="M258 93H532C628 93 701 166 701 263V540C701 636 626 712 531 712H258C162 712 88 637 88 540V262C88 166 161 93 258 93Z" fill="url(#blue)" />
+<ellipse cx="308" cy="336" rx="223" ry="199" fill="url(#shade)" />
+<path d="M258 93H532C628 93 701 166 701 263V540C701 636 626 712 531 712H258C162 712 88 637 88 540V262C88 166 161 93 258 93Z" fill="none" stroke="url(#edge)" stroke-width="3" />
+<path d="M258 93H532C628 93 701 166 701 263V540C701 636 626 712 531 712H258C162 712 88 637 88 540V262C88 166 161 93 258 93Z" fill="none" stroke="url(#edge)" stroke-width="6" filter="url(#blur6)" opacity="0.75"/>
+</g>
+<g clip-path="url(#tile)" id="Cast-shadow">
+<ellipse cx="401" cy="526" rx="215" ry="145" fill="#102aa1" filter="url(#blur43)" opacity="0.68"/>
+<ellipse cx="361" cy="382" rx="194" ry="120" fill="#191e99" filter="url(#blur43)" opacity="0.55"/>
+</g>
+<g id="Right-ear">
+<path d="M449 286C456 253 459 249 430 247C402 245 389 232 394 201C402 158 456 136 503 158C552 180 567 245 533 317Z" fill="#fff8ed" />
+<path d="M449 286C456 253 459 249 430 247Q404 245 401 229C391 180 445 144 496 166C548 188 552 254 525 309Z" fill="url(#gold)" />
+<path d="M403 234C408 213 454 197 454 255C444 242 412 252 403 234Z" fill="url(#fold)" />
+<path d="M450 161Q505 177 540 232Q529 163 450 161" fill="#fff6db" opacity=".46"/>
+<path d="M440 165Q507 166 489 277" fill="none" stroke="#c68132" stroke-width="8" opacity=".51" stroke-dasharray="19 16"/>
+</g>
+<g id="Left-ear">
+<path d="M285 348C237 303 188 328 162 293C131 249 178 194 235 187C295 179 351 221 386 288L375 304Z" fill="#fff8ed" />
+<path d="M291 341C250 300 202 310 179 291C139 254 186 203 237 197C298 190 350 236 379 295Z" fill="url(#gold)" />
+<path d="M178 290Q206 262 195 230C186 291 254 256 314 324L291 341C251 301 203 310 178 290Z" fill="url(#fold)" />
+<path d="M178 227Q186 224 195 230Q190 251 201 264C205 270 189 283 183 291C174 296 145 259 178 227Z" fill="url(#tip)" />
+<path d="M279 211Q330 224 360 284" fill="none" stroke="#c37734" stroke-width="7" opacity=".5" stroke-dasharray="23 20"/>
+<ellipse cx="243.5" cy="240" rx="31.5" ry="27" fill="#565283" />
+<ellipse cx="244" cy="235" rx="28" ry="24.5" fill="url(#button)" />
+<path d="M231 227L258 244M232 245L251 225" fill="none" stroke="#454973" stroke-width="9" />
+</g>
+<g id="Cap-brim">
+<path d="M229 442C170 467 146 487 165 506L265 509L287 354Q239 384 229 442Z" fill="#fff8ed" />
+<path d="M240 448C176 475 153 494 171 511L270 508L287 428Z" fill="url(#brim)" />
+<path d="M170 503C177 490 245 463 280 462L272 512C222 526 165 518 170 503" fill="url(#under)" />
+</g>
+<g id="Helmet">
+<path d="M239 532C249 420 340 379 496 374Q603 375 626 498L312 588L239 532" fill="url(#rim)" />
+<path d="M239 532Q257 426 349 418Q295 473 303 552L245 549Z" fill="url(#shell)" />
+<path d="M272 544Q298 550 339 545L282 572Z" fill="#454675" />
+<path d="M303 549Q311 372 469 377Q586 374 603 501L508 540Z" fill="url(#glass)" />
+</g>
+<g id="Eyes">
+<path d="M350 508C328 480 340 442 374 432C409 421 444 444 442 479C440 520 380 545 350 508Z M362 499C379 522 423 508 425 479C427 455 404 440 380 447C357 454 350 481 362 499Z" fill="#ffa226" filter="url(#blur12)" opacity="0.65" fill-rule="evenodd"/>
+<path d="M350 508C328 480 340 442 374 432C409 421 444 444 442 479C440 520 380 545 350 508Z M362 499C379 522 423 508 425 479C427 455 404 440 380 447C357 454 350 481 362 499Z" fill="#fff269" fill-rule="evenodd"/>
+<path d="M513 472Q530 446 555 436C563 433 568 445 561 449Q543 457 533 469Q551 464 570 473C580 477 574 490 565 485Q547 478 520 483Q510 483 513 472Z" fill="#ffa226" filter="url(#blur12)" opacity="0.65" fill-rule="evenodd"/>
+<path d="M513 472Q530 446 555 436C563 433 568 445 561 449Q543 457 533 469Q551 464 570 473C580 477 574 490 565 485Q547 478 520 483Q510 483 513 472Z" fill="#fff269" fill-rule="evenodd"/>
+<path d="M466 501C474 514 497 512 502 498" fill="none" stroke="#61e4fb" stroke-width="7" filter="url(#blur6)" opacity="0.35"/>
+<path d="M466 501C474 514 497 512 502 498" fill="none" stroke="#61e4fb" stroke-width="7" />
+</g>
+<g id="Cap">
+<path d="M228 449C236 365 296 322 379 287C470 256 572 314 600 410C545 363 307 416 242 466Z" fill="#fff8ed" />
+<path d="M239 466C245 380 292 332 379 296C475 265 565 321 599 415C545 363 307 416 239 466Z" fill="url(#cap)" />
+<path d="M239 466Q246 348 379 296Q323 330 315 433Z" fill="url(#panel)" />
+<path d="M248 478C326 416 564 363 597 423" fill="none" stroke="#11143a" stroke-width="16" filter="url(#blur6)" opacity="0.24"/>
+<path d="M243 470C281 431 432 390 527 390C567 390 610 403 600 425C563 366 308 422 249 482Q238 481 243 470" fill="#282c58" />
+</g>
+<g id="Cap-strap">
+<path d="M416 373C426 330 504 323 525 362Z" fill="url(#rim)" />
+<path d="M416 405C400 347 431 328 474 327Q529 324 537 367L524 367Q505 333 461 343Q424 349 418 372L426 401Z" fill="url(#strap)" />
+<path d="M413 371Q470 358 528 361Q537 361 539 369L548 391L540 397Q482 394 416 406Z" fill="url(#plastic)" />
+<path d="M418 370Q486 358 532 362" fill="none" stroke="#aacaff" stroke-width="3" />
+<path d="M414 372L420 401Q479 390 542 391L540 397Q476 395 416 406Z" fill="#283c98" />
+<ellipse cx="442" cy="383" rx="6.6" ry="6" fill="#293f90" />
+<ellipse cx="478" cy="379" rx="8.2" ry="6" fill="#293f90" />
+<ellipse cx="516" cy="377" rx="6.2" ry="6" fill="#293f90" />
+</g>
+<g id="Banana-badge">
+<path d="M331 379C309 368 335 347 352 345C358 336 354 318 372 315C393 312 401 333 395 354C411 376 385 401 377 394C346 422 294 410 331 379Z" fill="#cf8039" transform="translate(0 3)" opacity=".42"/>
+<path d="M331 379C309 368 335 347 352 345C358 336 354 318 372 315C393 312 401 333 395 354C411 376 385 401 377 394C346 422 294 410 331 379Z" fill="#fff8ed" />
+<path d="M351 372C320 377 331 358 355 353C367 351 360 323 376 325Q392 326 385 357C401 360 380 393 379 383L376 378C360 407 310 406 334 389Q345 382 351 372Z" fill="url(#gold)" stroke="#dda562" stroke-width="4.5"/>
+<path d="M337 368Q344 360 356 355Q366 352 369 332C377 319 389 334 382 357Q370 358 363 369L359 355L352 367Z" fill="#fff2bc" />
+<path d="M334 395Q353 389 359 370Q374 365 375 376Q357 400 334 395" fill="#ffe94a" />
+</g>
+<g id="Wrapper-knot">
+<path d="M276 565Q243 495 166 540Q161 543 166 548C201 584 209 587 233 588Q215 605 219 636Q220 642 230 638Q277 621 285 593Z" fill="#fff8ed" />
+<path d="M276 566Q242 506 165 545Q201 588 233 588Q214 613 222 640Q272 625 285 593Z" fill="url(#knot)" />
+<path d="M273 572Q250 553 216 549Q210 550 246 575Q231 585 228 595L276 574Z" fill="url(#fold)" />
+</g>
+<g id="Wrapper">
+<path d="M270 557C365 529 504 546 621 492Q630 489 631 500Q632 537 510 659L290 601Z" fill="#fff8ed" />
+<path d="M271 558C354 535 501 544 631 498C631 534 586 593 509 661Q502 668 291 601Z" fill="url(#wrapper)" />
+<path d="M277 556L294 552Q326 554 514 645L617 541Q588 592 509 661Q500 667 291 601Z" fill="url(#seam)" opacity=".72"/>
+<path d="M341 617C346 608 367 617 385 595C402 573 375 564 398 559C431 568 436 612 398 633M492 587Q542 586 560 543Q564 533 572 539C595 589 531 630 489 605Q476 600 492 587Z" fill="none" stroke="#b7793b" stroke-width="6.5" opacity=".61"/>
+<path d="M273 556Q280 582 294 603L282 599Q259 570 273 556" fill="#ce8936" />
+</g>
+<g id="Sparkle">
+<path d="M620 307Q622 304 623 309C628 323 630 326 645 330Q647 332 644 333C630 338 629 341 623 357Q621 360 620 356C614 340 613 340 598 333Q596 331 601 330C614 325 614 322 620 307" fill="#fffafe" />
+</g>
+</svg>
