@@ -9,7 +9,6 @@
 <linearGradient id="edge" x2=".7" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#ffffff" stop-opacity=".24"/><stop offset="1" stop-color="#ffffff" stop-opacity=".86"/></linearGradient>
 <linearGradient id="gold" x2=".7" y2="1"><stop offset="0" stop-color="#fff2cb"/><stop offset="0.5" stop-color="#ffdf65"/><stop offset="1" stop-color="#ffc337"/></linearGradient>
 <linearGradient id="fold" x2="1" y2=".2"><stop offset="0" stop-color="#885137"/><stop offset="0.5" stop-color="#fbb849"/><stop offset="1" stop-color="#c67b33"/></linearGradient>
-<linearGradient id="tip" x2=".7" y2="1"><stop offset="0" stop-color="#ca9a73"/><stop offset="1" stop-color="#774a3a"/></linearGradient>
 <linearGradient id="button" x2=".7" y2="1"><stop offset="0" stop-color="#b59491"/><stop offset="0.5" stop-color="#d4c7c3"/><stop offset="1" stop-color="#9292ac"/></linearGradient>
 <linearGradient id="brim" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#ffc25b"/><stop offset="1" stop-color="#ffdc7c"/></linearGradient>
 <linearGradient id="under" x2="1" y2=".2"><stop offset="0" stop-color="#b27b49"/><stop offset="0.5" stop-color="#493451"/><stop offset="1" stop-color="#242249"/></linearGradient>
@@ -46,7 +45,6 @@
 <path d="M285 348C237 303 188 328 162 293C131 249 178 194 235 187C295 179 351 221 386 288L375 304Z" fill="#fff8ed" />
 <path d="M291 341C250 300 202 310 179 291C139 254 186 203 237 197C298 190 350 236 379 295Z" fill="url(#gold)" />
 <path d="M178 290Q206 262 195 230C186 291 254 256 314 324L291 341C251 301 203 310 178 290Z" fill="url(#fold)" />
-<path d="M178 227Q186 224 195 230Q190 251 201 264C205 270 189 283 183 291C174 296 145 259 178 227Z" fill="url(#tip)" />
 <path d="M279 211Q330 224 360 284" fill="none" stroke="#c37734" stroke-width="7" opacity=".5" stroke-dasharray="23 20"/>
 <ellipse cx="243.5" cy="240" rx="31.5" ry="27" fill="#565283" />
 <ellipse cx="244" cy="235" rx="28" ry="24.5" fill="url(#button)" />
