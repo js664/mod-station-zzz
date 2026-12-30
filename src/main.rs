@@ -567,9 +567,7 @@ impl Ui {
             capture: None,
             undo: None,
             toggles: Default::default(),
-            status: if let Some(message) = setup::channel_notice() {
-                message.into()
-            } else if root().is_dir() {
+            status: if root().is_dir() {
                 "Press F10 in ZZZ to apply changes".into()
             } else {
                 "ZZMI Mods folder unavailable".into()
@@ -612,6 +610,9 @@ impl Ui {
         ui.reconcile_presets();
         preset_edit::remember(&ui.tools.settings);
         ui.reveal_agent();
+        if let Some(message) = setup::channel_notice() {
+            ui.preset_notice(message.into(), false, cx);
+        }
         ui
     }
     fn agent(&self) -> &Agent {

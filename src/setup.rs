@@ -34,8 +34,8 @@ fn record_channel(base: &Path, gamebanana: bool) -> Result<Option<&'static str>>
     }
     atomic(&marker, channel.as_bytes())?;
     Ok(match (previous.as_str(), gamebanana) {
-        ("gamebanana", false) => Some("GameBanana library and settings loaded · Updates from GitHub"),
-        ("github", true) => Some("GitHub library and settings loaded · Updates from GameBanana"),
+        ("gamebanana", false) => Some("GameBanana profile loaded · GitHub updates"),
+        ("github", true) => Some("GitHub profile loaded · GameBanana updates"),
         _ => None,
     })
 }
