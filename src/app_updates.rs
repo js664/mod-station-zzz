@@ -1,5 +1,8 @@
 //! Per-user application updates. Separate from GameBanana mod updates.
+mod gamebanana;
 use super::*;
+const GB_TOOL: Option<&str> = option_env!("MODSTATION_GB_TOOL_ID");
+const CHANNEL: &str = if GB_TOOL.is_some() { "GameBanana" } else { "GitHub" };
 use anyhow::{Context as _, Result, bail, ensure};
 use semver::Version;
 use serde::Deserialize;
@@ -34,6 +37,7 @@ struct Offer {
     id: u64,
     size: u64,
     sha: String,
+    zipped: bool,
 }
 #[derive(Default)]
 pub(super) struct Updater {
@@ -90,6 +94,7 @@ fn parse(bytes: &[u8]) -> Result<Option<Offer>> {
         id: asset.id,
         size: asset.size,
         sha: sha.to_ascii_lowercase(),
+        zipped: false,
     }))
 }
 // A stable client never opts into prereleases. Beta clients also see stable releases.
@@ -114,6 +119,19 @@ fn fetch(id: Option<u64>) -> Result<Vec<u8>> {
     reqwest::blocking::Client::builder()
         .user_agent("ModStation-Update")
         .https_only(true)
+        .redirect(reqwest::redirect::Policy::custom(move |attempt| {
+            let url = attempt.url();
+            if id.is_some()
+                && attempt.previous().len() <= 5
+                && url.scheme() == "https"
+                && url.port().is_none()
+                && matches!(url.host_str(), Some("release-assets.githubusercontent.com" | "objects.githubusercontent.com"))
+            {
+                attempt.follow()
+            } else {
+                attempt.error("Unexpected GitHub update redirect")
+            }
+        }))
         .timeout(Duration::from_secs(120))
         .build()?
         .get(format!("https://api.github.com/{path}"))
@@ -177,7 +195,7 @@ fn update_recipes() -> Result<String> {
 }
 fn verify(offer: &Offer, data: &[u8]) -> Result<()> {
     ensure!(
-        data.len() as u64 == offer.size
+        (if offer.zipped { data.len() as u64 <= LIMIT } else { data.len() as u64 == offer.size })
             && data.starts_with(b"MZ")
             && format!("{:x}", Sha256::digest(data)) == offer.sha,
         "Installer verification failed. Installation stopped."
@@ -188,18 +206,22 @@ fn verify_cached(path: &std::path::Path, offer: &Offer) -> Result<()> {
     let mut bytes = vec![];
     fs::File::open(path)
         .context("The staged installer is missing. Download it again.")?
-        .take(offer.size + 1)
+        .take(if offer.zipped { LIMIT + 1 } else { offer.size + 1 })
         .read_to_end(&mut bytes)?;
     verify(offer, &bytes)
 }
 fn download(offer: &Offer) -> Result<PathBuf> {
     let dir = home().join("AppUpdates");
     fs::create_dir_all(&dir)?;
-    let file = dir.join(format!("ModStation-{}.exe", offer.version));
+    let file = dir.join(format!("ModStation-{CHANNEL}-{}.exe", offer.version));
     if verify_cached(&file, offer).is_ok() {
         return Ok(file);
     }
-    let data = fetch(Some(offer.id))?;
+    let data = if offer.zipped {
+        gamebanana::download(offer)?
+    } else {
+        fetch(Some(offer.id))?
+    };
     verify(offer, &data)?;
     atomic(&file, &data)?;
     Ok(file)
@@ -252,13 +274,18 @@ impl Ui {
             return;
         }
         self.app_update.busy = true;
-        self.app_update.message = "Checking GitHub releases…".into();
+        self.app_update.message = format!("Checking {CHANNEL} releases…");
         // Keep the last known offer visible during refresh and on transient network failures.
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
-                .spawn(async move { fetch(None).map(|bytes| parse(&bytes)) })
+                .spawn(async move {
+                    match GB_TOOL {
+                        Some(value) => gamebanana::check(value),
+                        None => fetch(None).map(|bytes| parse(&bytes)),
+                    }
+                })
                 .await;
             let _ = this.update(cx, |s, cx| {
                 let u = &mut s.app_update;
@@ -277,7 +304,7 @@ impl Ui {
                         u.message = "You’re up to date.".into();
                     }
                     Ok(Err(e)) => {
-                        // GitHub responded but no longer advertises a usable release.
+                        // The channel responded but no longer advertises a usable release.
                         u.offer = None;
                         u.message = e.to_string();
                     }
@@ -379,7 +406,7 @@ impl Ui {
         let ready = u.staged.is_some();
         let offer = u.offer.is_some();
         let msg = if u.message.is_empty() {
-            "Check GitHub for a new version of Mod Station."
+            if GB_TOOL.is_some() { "Check GameBanana for a new version of Mod Station." } else { "Check GitHub for a new version of Mod Station." }
         } else {
             &u.message
         };
@@ -412,7 +439,7 @@ impl Ui {
                         .child(svg().path("logo").size(px(32.)).text_color(rgb(gold)))
                         .child(text("Mod Station", 23., WHITE).flex_1())
                         .child(
-                            text(format!("Installed  {}",version_label()), 13., gold)
+                            text(format!("{CHANNEL} · {}",version_label()), 13., gold)
                                 .font_weight(FontWeight::BOLD),
                         )
                         .child(

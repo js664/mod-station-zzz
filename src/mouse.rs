@@ -139,6 +139,7 @@ impl Ui {
         if self.shop
             || self.tools.page.is_some()
             || self.folders.editor_from_folder
+            || self.team_name().is_some()
             || self.check.open
             || self.storage.open
             || self.show_queue
@@ -172,7 +173,7 @@ impl Ui {
         if cx.has_active_drag() {
             return;
         }
-        if !self.mouse_workspace() || self.folders.editor_from_folder {
+        if !self.mouse_workspace() || self.folders.editor_from_folder || self.team_name().is_some() {
             self.go_back(cx);
             return;
         }
@@ -204,7 +205,7 @@ impl Ui {
 
     pub(super) fn mouse_forward(&mut self, cx: &mut Context<Self>) {
         cx.stop_propagation();
-        if cx.has_active_drag() || !self.mouse_workspace() || self.folders.editor_from_folder {
+        if cx.has_active_drag() || !self.mouse_workspace() || self.folders.editor_from_folder || self.team_name().is_some() {
             return;
         }
         if let Some(m) = &self.detail {

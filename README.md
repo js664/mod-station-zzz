@@ -37,7 +37,7 @@ The default location is `%APPDATA%\XXMI Launcher\ZZMI\Mods`. Organize manually i
 
 The app keeps its settings, downloaded thumbnails, archive and backups under `%LOCALAPPDATA%\ModStation`. If you used Switchboard, it continues using `%LOCALAPPDATA%\Switchboard` so your history stays available. The older `SWITCHBOARD_MODS` override is still supported.
 
-**Delete permanently** removes the selected mod folders and their contents from disk. Library, multi-select and Storage all ask for confirmation. Review the full selection first, including entries hidden by a Storage filter. Undo cannot recover deleted files. Existing archives and previous versions saved by Updates stay in Storage until you delete them there.
+**Delete permanently** removes the selected mod folders and their contents from disk. Disable the mod first. If ZZZ may still be using it, choose **Reload & delete** and switch to the game. With the standard ZZMI binding, Mod Station tries F10 once when ZZZ is in front. It waits for ZZMI to save a fresh marker after the reload or for ZZZ to close. Wait for confirmation before removing files. You can cancel while waiting. The same check applies when single-mod confirmation is off. Custom bindings and portable overrides use manual reload. Review the full selection first, including entries hidden by a Storage filter. Undo cannot recover deleted files. Existing archives and previous versions saved by Updates stay in Storage until you delete them there.
 
 </details>
 
@@ -53,6 +53,8 @@ Press **F10** with ZZMI running. After first enabling **Settings → F10 swap pr
 </details>
 
 ## Everyday controls
+
+Choose **Enabled** beside **Other** to see active mods from every character and category. Search by character or mod name, click a cover to edit it, or use its switch to disable it. Press Ctrl+Z to undo a toggle.
 
 | To do this | Use |
 | :--- | :--- |
@@ -187,6 +189,8 @@ Right-click a library card and choose **Archive** to keep its files outside ZZMI
 <details>
 <summary><strong>App updates</strong></summary>
 
+The GitHub and GameBanana editions use the same Windows profile. To switch, close Mod Station and run the other installer under the same Windows account. Open it once to resume your existing library, presets, preferences and queued downloads. No export or second copy of your mods is needed. The installed edition sets the source for future app updates. Optional repair database updates use GitHub in both editions.
+
 Click the update icon beside Settings for the installed version, release notes, and manual checks. Checks run at startup and every six hours. The update icon turns yellow when a newer stable installer is available. Opt in to **Auto-update** to stage a verified installer and run it on normal exit when transfers and repairs are idle. Restart & install applies it immediately. This control is separate from the GameBanana mod updater.
 
 </details>
@@ -212,6 +216,10 @@ Open `target\release\ModStation.exe`. The app uses Rust and [GPUI](https://www.g
 <summary><strong>Installer and app updates</strong></summary>
 
 Run `tools\prepare-installer.ps1` on an x64 build machine with 7-Zip and the Visual Studio redistributable files. This stages 7-Zip 26.06, its corresponding source and license notices and Microsoft’s app-local runtime in `target\installer-deps`. The script verifies release checksums and the runtime signature. Build the release as above and compile `ModStation.iss` with Inno Setup 6 on Windows. The default executable path is `target\release\ModStation.exe`. For a custom Cargo target directory, pass `"/DBuildDir=$env:CARGO_TARGET_DIR\release"` to ISCC. Distribute `dist\ModStation-Setup.exe`. The installer registers a per-user uninstaller. Removing the application keeps the mod library, settings and archives.
+
+For distribution run `tools\package.ps1` after staging dependencies. It builds the GitHub edition by default. For the GameBanana edition pass `-GameBananaToolId` followed by the numeric ID of **your own** ZZZ Tool listing. The script sets the compile-time variable `MODSTATION_GB_TOOL_ID` for that build only. Never publish a test build with a placeholder ID.
+
+Upload the generated ZIP to the pinned Tool listing. Set the file version to the Cargo version and paste the generated `sha256:…` line from `description.txt` at the start of the file description. The updater checks the public listing, file version, scan status and archive size. It accepts a ZIP containing only `ModStation-Setup.exe` and verifies the installer digest before launch. The checksum relies on control of the listing. It is not a code signature. Include a link to the matching public source tag on the listing.
 
 Use tags matching Cargo versions and attach **ModStation-Setup.exe**. Beta clients check both beta and stable releases. Stable clients ignore prereleases. The updater uses GitHub’s public API and validates the downloaded length and SHA-256 digest before running the installer. A source push alone does not trigger an update.
 

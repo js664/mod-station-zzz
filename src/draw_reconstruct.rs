@@ -114,7 +114,14 @@ impl Model<'_> {
         let uv_name = format!("{stem}texcoord");
         let output = self.get(&format!("{stem}vertexlimitraise"))?;
         let (skin, fmt) = p.layout()?;
-        if skin != 32
+        // Compact streams can use the same historical ID rules when the
+        // skin pass is intact. Do not synthesize missing compact bindings.
+        if (skin != 32
+            && (!matches!(skin, 4 | 16)
+                || !hook.has("vb0")
+                || !hook.has("vb2")
+                || !hook.has("draw")
+                || self.get(&uv_name)?.value("vb1") != tex))
             || hook.value("handling") != "skip"
             || hook.has("vb0") && hook.value("vb0") != vb0
             || hook.has("vb2") && hook.value("vb2") != vb2
@@ -235,6 +242,7 @@ impl Model<'_> {
         } else if draw_count(hook.value("draw"))? != n {
             return None;
         }
+        let mut source_ib = p.ib;
         if !self.by_hash.contains_key(p.ib) {
             let mut found = None;
             for a in recipes::PACK
@@ -245,7 +253,7 @@ impl Model<'_> {
                 let Some(ids) = self.by_hash.get(a.old.as_str()) else {
                     continue;
                 };
-                if found.replace(()).is_some() {
+                if found.replace(a.old.as_str()).is_some() {
                     return None;
                 }
                 for &i in ids {
@@ -255,26 +263,31 @@ impl Model<'_> {
                     }
                 }
             }
-            found?;
+            source_ib = found?;
             fixes.push("index ID");
         }
-        // A global hash replacer can leave old index filters behind even
-        // though all four IDs are current. Match the complete historical
-        // pair, never extrapolate from a fixed byte offset.
-        if let Some(ids) = self.by_hash.get(p.ib) {
+        // A partially converted outfit may have both a stale IB and its old
+        // draw filters. Stage them together so validation sees one coherent
+        // revision. For current IDs, require the full historical pair.
+        if let Some(ids) = self.by_hash.get(source_ib) {
             for &i in ids {
                 let part = &self.all[i];
                 if !part.name.starts_with(stem)
                     || !part.has("match_first_index")
-                    || !part.has("match_index_count")
+                    || (source_ib == p.ib && !part.has("match_index_count"))
                     || self.part_matches(p, part).is_some()
                 {
                     continue;
                 }
                 let (first, a) = part.one("match_first_index")?;
-                let (count, b) = part.one("match_index_count")?;
-                let pair = (numeric(first)?, numeric(count)?);
-                if p.parts.contains(&pair) || part.has("match_last_index") {
+                let start = numeric(first)?;
+                let count = if part.has("match_index_count") {
+                    let (value, range) = part.one("match_index_count")?;
+                    Some((numeric(value)?, range))
+                } else {
+                    None
+                };
+                if part.has("match_last_index") {
                     return None;
                 }
                 let mut targets = HashSet::new();
@@ -282,11 +295,15 @@ impl Model<'_> {
                     r.now.label == p.label
                         && r.split == "same"
                         && r.then.parts.len() == p.parts.len()
-                        && r.from == r.to
                         && r.joints.is_empty()
+                        && (if source_ib == p.ib {
+                            r.from == r.to
+                        } else {
+                            r.then.ib == source_ib
+                        })
                 }) {
-                    for (j, &old) in rev.then.parts.iter().enumerate() {
-                        if old == pair {
+                    for (j, &(old, len)) in rev.then.parts.iter().enumerate() {
+                        if old == start && count.as_ref().is_none_or(|(n, _)| *n == len) {
                             targets.insert(p.parts[j]);
                         }
                     }
@@ -294,12 +311,14 @@ impl Model<'_> {
                 if targets.len() != 1 {
                     return None;
                 }
-                let &(start, length) = targets.iter().next()?;
-                if start != pair.0 {
-                    edits.push((a, start.to_string()))
+                let &(new_start, length) = targets.iter().next()?;
+                if new_start != start {
+                    edits.push((a, new_start.to_string()))
                 }
-                if length != pair.1 {
-                    edits.push((b, length.to_string()))
+                if let Some((n, range)) = count
+                    && length != n
+                {
+                    edits.push((range, length.to_string()))
                 }
                 if !fixes.contains(&"index filters") {
                     fixes.push("index filters")
@@ -346,7 +365,9 @@ pub(crate) fn apply(
     for p in PROFILES.iter() {
         let has_ib = model.by_hash.contains_key(p.ib);
         let has_output = model.by_hash.contains_key(p.output);
-        let plan = if model.by_hash.contains_key(p.blend) && (has_output || has_ib) {
+        let plan = if model.by_hash.contains_key(p.blend)
+            && (has_output || has_ib || model.by_hash.contains_key(p.uv))
+        {
             model.rebuild_export(p, audit)
         } else if has_ib && has_output && model.by_hash.contains_key(p.uv) {
             model.missing_blend(p, audit)

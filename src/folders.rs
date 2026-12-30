@@ -74,11 +74,47 @@ impl Folder {
                 .is_some_and(|(agent, _)| names.contains_key(&agent.to_lowercase()))
         });
     }
+    // Teams follow the installed library, including outfits added later.
+    // Keep saved mod keys intact for old exports and ordinary collections.
+    fn installed<'a, 'k>(
+        &'a self,
+        keys: impl Iterator<Item = &'k String>,
+    ) -> std::borrow::Cow<'a, BTreeSet<String>> {
+        if self.kind == Kind::Mods {
+            return std::borrow::Cow::Borrowed(&self.members);
+        }
+        let roster = self.roster();
+        std::borrow::Cow::Owned(
+            keys.filter(|key| {
+                key.split_once('/')
+                    .is_some_and(|(agent, _)| roster.contains_key(&agent.to_lowercase()))
+            })
+            .cloned()
+            .collect(),
+        )
+    }
+
+    fn add_characters(&mut self, keys: &BTreeSet<String>) -> usize {
+        let mut names = self.roster();
+        let before = names.len();
+        for key in keys {
+            if let Some((name, _)) = key.split_once('/') {
+                names
+                    .entry(name.to_lowercase())
+                    .or_insert_with(|| name.to_owned());
+            }
+        }
+        self.set_roster(&names);
+        names.len() - before
+    }
+
     fn tint(&self) -> u32 {
         COLORS[self.color % COLORS.len()]
     }
     fn apply(&mut self, keys: &BTreeSet<String>) {
-        if keys.is_subset(&self.members) {
+        if self.kind == Kind::Characters {
+            self.add_characters(keys);
+        } else if keys.is_subset(&self.members) {
             self.members.retain(|k| !keys.contains(k))
         } else {
             self.members.extend(keys.iter().cloned())
@@ -131,13 +167,12 @@ pub(super) struct State {
     draft: String,
     color: usize,
     kind: Kind,
-    scope: browser::Scope,
-    before_pick: Option<(browser::Scope, String, ScrollHandle)>,
+    before_pick: Option<(String, ScrollHandle)>,
     warning: String,
     feedback: Option<(String, bool)>,
     notice_id: u64,
     pub(super) editor_from_folder: bool,
-    pub(super) store_from_folder: bool,
+    pub(super) team: Option<String>,
     picked_agents: BTreeMap<String, String>,
     query: String,
     choosing: bool,
@@ -146,7 +181,23 @@ pub(super) struct State {
     scroll: ScrollHandle,
 }
 
+// This virtual collection never enters user settings or the folder editor.
+const ENABLED: usize = usize::MAX;
+
 impl State {
+    fn current<'a>(&self, saved: &'a [Folder]) -> Option<std::borrow::Cow<'a, Folder>> {
+        if self.index != ENABLED {
+            return saved.get(self.index).map(std::borrow::Cow::Borrowed);
+        }
+        Some(std::borrow::Cow::Owned(Folder {
+            name: "Enabled mods".into(),
+            kind: Kind::Mods,
+            color: 4,
+            characters: BTreeSet::new(),
+            members: self.catalog.iter().flatten().filter(|r| r.live).map(|r| r.key.clone()).collect(),
+        }))
+    }
+
     fn moved(&mut self, from: &std::path::Path, to: &std::path::Path) -> Option<(usize, bool)> {
         // An older background scan must never replace a just-toggled state.
         self.generation = self.generation.wrapping_add(1);
@@ -182,6 +233,13 @@ fn name_ok(name: &str, all: &[Folder], edit: Option<usize>) -> Result<String, &'
     Ok(name.into())
 }
 impl Ui {
+    pub(super) fn viewing_enabled(&self) -> bool {
+        self.viewing_folder() && self.folders.index == ENABLED
+    }
+    pub(super) fn open_enabled(&mut self, cx: &mut Context<Self>) {
+        self.filter.clear();
+        self.open_folder(ENABLED, cx);
+    }
     fn viewing_folder(&self) -> bool {
         self.tools.page == Some(manager::Page::Folders)
     }
@@ -219,7 +277,7 @@ impl Ui {
         if self.tools.bulk.stop.is_some()
             || self.check.busy
             || self.storage.deleting
-            || self.tools.settings.mod_folders.get(i).is_none()
+            || (i != ENABLED && self.tools.settings.mod_folders.get(i).is_none())
         {
             return;
         }
@@ -227,13 +285,9 @@ impl Ui {
             self.expanded = None;
             self.folders.editor_from_folder = false;
         }
-        if self.folders.store_from_folder {
-            self.return_to_folder_picker(cx);
-        } else {
-            self.open_tools(manager::Page::Folders, cx);
-        }
+        self.open_tools(manager::Page::Folders, cx);
         self.folders.index = i;
-        self.folders.store_from_folder = false;
+        self.folders.team = None;
         self.folders.feedback = None;
         self.folders.dialog = None;
         self.folders.keys.clear();
@@ -339,6 +393,7 @@ impl Ui {
             return;
         };
         self.select_library(i, true, cx);
+        self.folders.editor_from_folder = true;
         self.expanded = self
             .mods
             .iter()
@@ -356,7 +411,7 @@ impl Ui {
         self.expanded = None;
         self.outfit.dismiss();
         if std::mem::take(&mut self.folders.editor_from_folder)
-            && self.folders.index < self.tools.settings.mod_folders.len()
+            && (self.folders.index == ENABLED || self.folders.index < self.tools.settings.mod_folders.len())
         {
             self.open_tools(manager::Page::Folders, cx);
             // Keep the existing grid mounted until refreshed covers, paths and
@@ -506,21 +561,13 @@ impl Ui {
         let Some(f) = next.get_mut(self.folders.index) else {
             return;
         };
-        let scoped = self.folders.scope.agent.clone();
-        if f.kind == Kind::Characters && scoped.is_none() {
+        if f.kind == Kind::Characters {
             f.set_roster(&self.folders.picked_agents);
         } else {
             f.members = self.folders.pending.clone();
-            if let Some(name) = &scoped {
-                f.characters.insert(name.clone());
-            }
         }
         if self.save_groups(next, false) {
-            self.folders.end_pick(scoped.is_none());
-            if scoped.is_some() {
-                self.folders.query.clear();
-                self.folders.scroll = ScrollHandle::new();
-            }
+            self.folders.end_pick(true);
             self.field = Field::None;
             self.chime(true);
         }
@@ -539,11 +586,7 @@ impl Ui {
                 }
             }
         } else if k.key == "escape" {
-            if self.folders.scope.agent.is_some() && self.folders.choosing {
-                self.choose_members(false, cx);
-            } else if self.folders.scope.agent.is_some() {
-                self.folders.back_to_agents();
-            } else if !self.folders.query.is_empty() {
+            if !self.folders.query.is_empty() {
                 self.folders.query.clear();
                 self.folders.scroll = ScrollHandle::new()
             } else if self.folders.choosing {
@@ -559,36 +602,25 @@ impl Ui {
             self.undo(cx);
             self.folder_feedback(cx);
             self.reload_folder(cx);
-        } else if k.modifiers.control
-            && matches!(k.key.as_str(), "left" | "right")
-            && !self.folders.choosing
-        {
-            if let Some((prev, next)) = self.adjacent_agents() {
-                self.jump_agent(if k.key == "left" { prev } else { next }, cx);
-            }
         } else if k.modifiers.control && k.key == "f" {
             self.folders.typing = true
         } else if k.key == "enter" {
             if k.modifiers.control && self.folders.choosing {
                 self.finish_members(cx);
-            } else if let Some(f) = self.tools.settings.mod_folders.get(self.folders.index)
+            } else if let Some(f) = self.folders.current(&self.tools.settings.mod_folders)
                 && let Some(rows) = self.folders.catalog.as_deref()
             {
+                let installed = f.installed(rows.iter().map(|r| &r.key));
                 let keys = if self.folders.choosing {
                     &self.folders.pending
                 } else {
-                    &f.members
+                    installed.as_ref()
                 };
-                let hits = browser::visible(
-                    rows,
-                    keys,
-                    self.folders.choosing,
-                    self.folders.scope.agent.as_deref(),
-                    &self.folders.query,
-                );
-                if f.kind == Kind::Characters && self.folders.scope.agent.is_none() {
+                let hits =
+                    browser::visible(rows, keys, self.folders.choosing, None, &self.folders.query);
+                if f.kind == Kind::Characters {
                     if let Some((name, _)) = self
-                        .roster_cards(rows, &hits, f, self.folders.choosing, &self.folders.query)
+                        .roster_cards(rows, &hits, &f, self.folders.choosing, &self.folders.query)
                         .into_iter()
                         .next()
                     {
@@ -600,9 +632,6 @@ impl Ui {
                         if !self.folders.pending.remove(&key) {
                             self.folders.pending.insert(key);
                         }
-                    } else if self.folders.scope.agent.is_some() {
-                        let key = rows[*i].key.clone();
-                        self.toggle_member(&key, cx);
                     } else {
                         self.visit_member(*i, cx);
                     }
@@ -714,14 +743,8 @@ impl Ui {
                 if !f.name.to_lowercase().contains(&q) {
                     continue;
                 }
-                let selected = (self.viewing_folder()
-                    || (self.folders.store_from_folder
-                        && self.shop
-                        && self.tools.page.is_none()
-                        && !self.show_queue
-                        && !self.storage.open
-                        && !self.check.open))
-                    && self.folders.index == i;
+                let selected = (self.viewing_folder() && self.folders.index == i)
+                    || self.team_name() == Some(f.name.as_str());
                 let fg = if selected { DARK } else { WHITE };
                 let title =
                     fitted_label(cx, &f.name, self.rail() - 99., 13., FontWeight::BLACK, true);
@@ -830,9 +853,13 @@ impl Ui {
                     .max_h(px(250.))
                     .overflow_y_scroll();
                 for (i, f) in all.iter().enumerate() {
-                    let count = state.keys.intersection(&f.members).count();
+                    let installed = f.installed(state.keys.iter());
+                    let count = state.keys.intersection(&installed).count();
                     let all_in = count == state.keys.len();
-                    let label = if all_in {
+                    let team = f.kind == Kind::Characters;
+                    let label = if team {
+                        if all_in { "On team" } else { "Add characters" }
+                    } else if all_in {
                         "Remove"
                     } else if count > 0 {
                         "Add rest"
@@ -851,8 +878,15 @@ impl Ui {
                                 .flex_1()
                                 .font_weight(FontWeight::BOLD),
                             )
-                            .child(text(label, 12., if all_in { 0xffad98 } else { accent() }))
-                            .on_click(cx.listener(move |s, _, _, cx| s.pick_folder(i, cx))),
+                            .child(text(
+                                label,
+                                12.,
+                                if all_in && !team { 0xffad98 } else { accent() },
+                            ))
+                            .when(team && all_in, |d| d.cursor_default())
+                            .when(!team || !all_in, |d| {
+                                d.on_click(cx.listener(move |s, _, _, cx| s.pick_folder(i, cx)))
+                            }),
                     );
                 }
                 panel = panel
@@ -1022,14 +1056,8 @@ impl Ui {
             return;
         };
         let paths = f
-            .members
+            .installed(map.keys())
             .iter()
-            .filter(|key| {
-                self.folders.scope.agent.as_ref().is_none_or(|a| {
-                    key.split_once('/')
-                        .is_some_and(|(name, _)| name.eq_ignore_ascii_case(a))
-                })
-            })
             .filter_map(|k| map.get(k).cloned())
             .collect::<Vec<_>>();
         if paths.is_empty() {
@@ -1044,18 +1072,24 @@ impl Ui {
     }
     pub(super) fn folder_view(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.folders;
-        let Some(f) = self.tools.settings.mod_folders.get(state.index) else {
+        let enabled = state.index == ENABLED;
+        let current = state.current(&self.tools.settings.mod_folders);
+        let Some(f) = current.as_deref() else {
             return text("Choose another folder", 16., DIM)
                 .m_4()
                 .into_any_element();
         };
         let choices = state.catalog.as_deref().unwrap_or_default();
         let choosing = state.choosing;
-        let selected = if choosing { &state.pending } else { &f.members };
+        let installed = f.installed(choices.iter().map(|r| &r.key));
+        let selected = if choosing {
+            &state.pending
+        } else {
+            installed.as_ref()
+        };
         let live = choices.iter().filter(|v| selected.contains(&v.key)).count();
         let missing = selected.len().saturating_sub(live);
-        let scope = state.scope.agent.as_deref();
-        let grouped = f.kind == Kind::Characters && scope.is_none();
+        let grouped = f.kind == Kind::Characters;
         let label = if choosing && grouped {
             let count = state.picked_agents.len();
             format!(
@@ -1066,12 +1100,6 @@ impl Ui {
                     "characters"
                 }
             )
-        } else if choosing && scope.is_some() {
-            let count = choices
-                .iter()
-                .filter(|r| Some(r.agent.as_str()) == scope && selected.contains(&r.key))
-                .count();
-            format!("{}  /  Add mods  ·  {count} selected", f.name)
         } else if choosing {
             format!(
                 "{} {} selected",
@@ -1084,16 +1112,8 @@ impl Ui {
             )
         } else if state.catalog.is_none() {
             "Reading library…".to_string()
-        } else if let Some(agent) = scope {
-            let count = choices
-                .iter()
-                .filter(|v| v.agent.eq_ignore_ascii_case(agent) && selected.contains(&v.key))
-                .count();
-            format!(
-                "{}  ·  {count} {}",
-                f.name,
-                if count == 1 { "mod" } else { "mods" }
-            )
+        } else if enabled {
+            format!("{live} active  ·  All characters and Other")
         } else if missing > 0 {
             format!("{live} installed  ·  {missing} unavailable")
         } else if grouped {
@@ -1121,7 +1141,7 @@ impl Ui {
         let short = self.layout_width() < 815.;
         let space = self.width
             - self.rail()
-            - if choosing {
+            - if enabled { 245. } else if choosing {
                 235.
             } else if short {
                 244.
@@ -1131,60 +1151,24 @@ impl Ui {
         let mut top = row()
             .flex_none()
             .gap_2()
-            .map(|d| {
-                if scope.is_some() {
-                    d.child(
-                        action("folder-back", "back", 0xff8a30)
-                            .px_0()
-                            .w(px(39.))
-                            .tooltip(move |_, cx| {
-                                cx.new(|_| {
-                                    polish::Tip(if choosing {
-                                        "Cancel selection · Esc"
-                                    } else {
-                                        "Back to characters · Esc"
-                                    })
-                                })
-                                .into()
-                            })
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                s.field = Field::None;
-                                if s.folders.choosing {
-                                    s.choose_members(false, cx)
-                                } else {
-                                    s.folders.back_to_agents();
-                                }
-                                cx.notify()
-                            })),
-                    )
-                } else {
-                    d.child(
-                        row()
-                            .size(px(42.))
-                            .flex_none()
-                            .rounded(px(14.))
-                            .border_2()
-                            .border_color(rgb(DARK))
-                            .bg(rgb(f.tint()))
-                            .justify_center()
-                            .child(icon(f.kind.icon()).text_size(px(21.)).text_color(rgb(DARK))),
-                    )
-                }
-            })
+            .child(
+                row()
+                    .size(px(42.))
+                    .flex_none()
+                    .rounded(px(14.))
+                    .border_2()
+                    .border_color(rgb(DARK))
+                    .bg(rgb(if enabled {accent()} else {f.tint()}))
+                    .justify_center()
+                    .child(icon(if enabled {"\u{e73e}"} else {f.kind.icon()}).text_size(px(21.)).text_color(rgb(DARK))),
+            )
             .child(
                 col()
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
                     .child(text(
-                        fitted_label(
-                            cx,
-                            scope.unwrap_or(&f.name),
-                            space,
-                            20.,
-                            FontWeight::BLACK,
-                            true,
-                        ),
+                        fitted_label(cx, &f.name, space, 20., FontWeight::BLACK, true),
                         20.,
                         WHITE,
                     ))
@@ -1212,18 +1196,20 @@ impl Ui {
                         .child("Save")
                         .on_click(cx.listener(|s, _, _, cx| s.finish_members(cx))),
                 );
+        } else if enabled {
+            if live > 0 || self.tools.settings.disabled_setup.is_some() {
+                top = top.child(div().w(px(177.)).flex_none().child(self.power_button(cx)));
+            }
         } else {
             top = top
-                .when(scope.is_none(), |t| {
-                    t.child(btn("customize-folder").px_2().child("Edit").on_click(
+                .child(
+                    btn("customize-folder").px_2().child("Edit").on_click(
                         cx.listener(|s, _, _, cx| s.edit_folder(Some(s.folders.index), cx)),
-                    ))
-                })
+                    ),
+                )
                 .when(
-                    self.tools.settings.repair_alpha && choices.iter().any(|r| {
-                        selected.contains(&r.key)
-                            && scope.is_none_or(|a| a.eq_ignore_ascii_case(&r.agent))
-                    }),
+                    self.tools.settings.repair_alpha
+                        && choices.iter().any(|r| selected.contains(&r.key)),
                     |t| {
                         t.child(
                             action("repair-folder", "repair", 0xff8a30)
@@ -1240,11 +1226,7 @@ impl Ui {
                     let add = primary("folder-members")
                         .child(icon("\u{e710}").text_size(px(13.)))
                         .child(if grouped {
-                            if short {
-                                "Characters"
-                            } else {
-                                "Add characters"
-                            }
+                            if short { "Characters" } else { "Edit team" }
                         } else {
                             "Add mods"
                         })
@@ -1256,9 +1238,6 @@ impl Ui {
                 });
         }
         let mut page = col().flex_1().min_w_0().min_h_0().p_4().gap_3().child(top);
-        if choosing && scope.is_some() {
-            page = page.child(self.folder_tabs(false, cx));
-        }
         if let Some(message) = &state.failure {
             return page
                 .child(text(message.clone(), 13., 0xff9975))
@@ -1276,10 +1255,8 @@ impl Ui {
             page = page.child(text(state.warning.clone(), 12., 0xff9975).truncate());
         }
         let focused = state.typing && self.field == Field::None;
-        let indices = browser::visible(choices, selected, choosing, scope, &state.query);
-        let hint = if scope.is_some() {
-            "Search this character’s mods"
-        } else if choosing && grouped {
+        let indices = browser::visible(choices, selected, choosing, None, &state.query);
+        let hint = if choosing && grouped {
             "Search characters or installed mods"
         } else if choosing {
             "Search installed mods or characters"
@@ -1343,17 +1320,11 @@ impl Ui {
                     })),
             );
         } else if !choosing {
-            if let Some((prev, next)) = self.adjacent_agents() {
-                if prev != next {
-                    line = line.child(self.quick_agent(prev, false, cx));
-                }
-                line = line.child(self.quick_agent(next, true, cx));
-            }
             line = line.child(
                 btn("refresh-collection")
                     .px_2()
                     .child(icon("\u{e72c}"))
-                    .tooltip(|_, cx| cx.new(|_| polish::Tip("Refresh folder")).into())
+                    .tooltip(|_, cx| cx.new(|_| polish::Tip("Refresh mods")).into())
                     .on_click(cx.listener(|s, _, _, cx| s.reload_folder(cx))),
             );
         }
@@ -1420,6 +1391,24 @@ mod tests {
         assert_eq!(rows[0].cover, Some(disabled.join("preview.jpg")));
         assert_eq!(rows[1].cover, Some(PathBuf::from("Covers/red.jpg")));
         assert!(!rows[0].live && rows[1].live && rows[2].live);
+    }
+    #[test]
+    fn enabled_page_tracks_live_mods_without_a_saved_folder() {
+        let blue = std::path::PathBuf::from("Belle/Blue");
+        let choices = super::preset_edit::choices(
+            vec![blue.clone(), "Trigger/DISABLED_Suit".into(), "Other/HUD".into()],
+            &collection::Settings::default(),
+        ).unwrap();
+        let mut state = super::State {
+            index: super::ENABLED,
+            catalog: Some(choices),
+            ..Default::default()
+        };
+        assert_eq!(state.current(&[]).unwrap().members, BTreeSet::from(["belle/blue".into(), "other/hud".into()]));
+        state.moved(&blue, &collection::opposite(&blue).unwrap());
+        assert_eq!(state.current(&[]).unwrap().members, BTreeSet::from(["other/hud".into()]));
+        state.index = 0;
+        assert!(state.current(&[]).is_none());
     }
     #[test]
     fn stable_across_toggles_and_multi_select() {

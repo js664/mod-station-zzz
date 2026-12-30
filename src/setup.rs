@@ -5,6 +5,49 @@ use std::path::{Path, PathBuf};
 
 const LOCATION: &str = "mods-location.json";
 const REVIEW: &str = "review-setup";
+const CHANNEL: &str = "last-app-channel";
+
+// Both editions use the same profile and instance lock. Keep rollback paths,
+// partial downloads and presets in place, even for pre-rename installations.
+pub(super) fn profile_home(local: &Path) -> PathBuf {
+    let legacy = local.join("Switchboard");
+    let current = local.join("ModStation");
+    if !legacy.is_dir() {
+        return current;
+    }
+    // A leftover Switchboard directory must not shadow a configured profile.
+    // Keep the historical precedence when both profiles are established.
+    if current.join(CHANNEL).is_file() && !legacy.join(CHANNEL).is_file()
+        && saved(&current).is_some()
+    {
+        return current;
+    }
+    legacy
+}
+
+fn record_channel(base: &Path, gamebanana: bool) -> Result<Option<&'static str>> {
+    let marker = base.join(CHANNEL);
+    let previous = fs::read_to_string(&marker).unwrap_or_default();
+    let channel = if gamebanana { "gamebanana" } else { "github" };
+    if previous == channel {
+        return Ok(None);
+    }
+    atomic(&marker, channel.as_bytes())?;
+    Ok(match (previous.as_str(), gamebanana) {
+        ("gamebanana", false) => Some("GameBanana library and settings loaded · Updates from GitHub"),
+        ("github", true) => Some("GitHub library and settings loaded · Updates from GameBanana"),
+        _ => None,
+    })
+}
+
+// Called only after the saved ZZMI root passes validation or setup finishes.
+// The marker is informational. It cannot change the compiled update source.
+pub(super) fn channel_notice() -> Option<&'static str> {
+    if override_path().is_some() {
+        return None;
+    }
+    record_channel(&home(), option_env!("MODSTATION_GB_TOOL_ID").is_some()).ok().flatten()
+}
 
 fn find_extractor(app: &Path, system: Option<&Path>) -> Option<PathBuf> {
     std::iter::once(app)
@@ -322,9 +365,34 @@ pub(super) fn settings(cx: &mut Context<Ui>) -> Div {
 
 #[cfg(test)]
 mod tests {
-    use super::{check, detect, find_extractor, locate, pending, saved, LOCATION};
+    use super::{check, detect, find_extractor, locate, pending, profile_home, record_channel, saved, LOCATION};
     use anyhow::Result;
     use std::{fs, path::Path};
+    #[test]
+    fn github_reuses_gamebanana_profile_once_without_copying() -> Result<()> {
+        for folder in ["ModStation", "Switchboard"] {
+            let t = tempfile::tempdir()?;
+            let base = t.path().join(folder);
+            let library = t.path().join("Custom/Mods");
+            fs::create_dir_all(&library)?;
+            fs::create_dir_all(base.join("Downloads"))?;
+            fs::write(base.join(LOCATION), serde_json::to_vec(&library)?)?;
+            fs::write(base.join("collection.json"), b"presets and settings")?;
+            fs::write(base.join("Downloads/queue.json"), br#"{"jobs":[{}]}"#)?;
+            assert_eq!(profile_home(t.path()), base);
+            assert_eq!(record_channel(&base, true)?, None);
+            fs::create_dir_all(t.path().join("Switchboard"))?;
+            let imported = profile_home(t.path());
+            assert_eq!(imported, base);
+            assert_eq!(saved(&imported), Some(library));
+            assert!(record_channel(&imported, false)?.unwrap().contains("GameBanana"));
+            assert_eq!(record_channel(&imported, false)?, None);
+            assert_eq!(fs::read(imported.join("collection.json"))?, b"presets and settings");
+            assert!(pending(&imported));
+            assert_eq!(fs::read_dir(&imported)?.count(), 4);
+        }
+        Ok(())
+    }
     #[test]
     fn prefers_a_complete_bundled_extractor() -> Result<()> {
         let t = tempfile::tempdir()?;

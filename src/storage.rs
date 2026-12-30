@@ -308,6 +308,7 @@ pub(super) struct Deletion {
     archive: bool,
     reload_required: bool,
     reload_confirmed: bool,
+    waiting: Option<(std::sync::Arc<std::sync::atomic::AtomicBool>, reload::Progress)>,
     scroll: UniformListScrollHandle,
     skip: bool,
     busy: bool,
@@ -316,10 +317,16 @@ impl Deletion {
     fn start<'a>(&mut self, mut entries: impl Iterator<Item=&'a Entry>) {
         let start = reload::session();
         self.archive = false;
-        self.reload_required = entries.any(|e| reload::needs_confirmation(start, e.changed));
+        self.cancel_wait();
+        self.reload_required = entries.any(|e| e.state != "Archived" && reload::needs_confirmation(start, e.changed));
         self.reload_confirmed = false;
         self.skip = false;
         self.scroll = UniformListScrollHandle::new();
+    }
+    fn cancel_wait(&mut self) {
+        if let Some((pending, _)) = self.waiting.take() {
+            pending.store(true, std::sync::atomic::Ordering::Release);
+        }
     }
     fn ready(&self) -> bool {
         !self.reload_required || self.reload_confirmed
@@ -486,12 +493,28 @@ impl Ui {
         self.confirm = false;
         self.deletion.skip = false;
         if let Some(m) = self.mods.get(i) {
-            let path = m.path.clone();
-            match self.prepare_deletion(vec![path.clone()]) {
-                Ok(()) if self.tools.settings.skip_delete_confirmation && self.deletion.ready() =>
-                    self.delete_from_library(vec![path], cx),
+            let mut path = m.path.clone();
+            let just_disabled = m.enabled;
+            if just_disabled {
+                if let Err(e) = self.deletion_allowed(std::slice::from_ref(&path)) {
+                    self.preset_notice(e.to_string(), true, cx);
+                    return;
+                }
+                let Ok(disabled) = collection::opposite(&path) else { return };
+                self.switch(i, cx);
+                if !self.mods.get(i).is_some_and(|item| !item.enabled && item.path == disabled) {
+                    self.preset_notice("Could not disable this mod. Refresh and retry.".into(), true, cx);
+                    return;
+                }
+                path = disabled;
+            }
+            match self.prepare_deletion(vec![path]) {
                 Ok(()) => {
                     self.confirm = true;
+                    // The active card explicitly promises a review, even with quick delete on.
+                    if !just_disabled && self.tools.settings.skip_delete_confirmation {
+                        self.confirm_mod_delete(cx);
+                    }
                 }
                 Err(e) => {
                     self.say(e.to_string(), true);
@@ -1511,7 +1534,7 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn bypass_confirmation_never_bypasses_the_reload_check() {
+    fn skipping_confirmation_still_waits_for_a_reload_receipt() {
         let mut d = super::Deletion{skip:true,reload_required:true,..Default::default()};
         assert!(!d.ready());
         d.reload_confirmed = true;

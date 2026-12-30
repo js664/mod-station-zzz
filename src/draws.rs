@@ -17,10 +17,14 @@ mod draw_fixture_tests;
 pub(super) mod duplicates;
 #[path = "draw_implicit.rs"]
 pub(super) mod implicit;
+#[path = "draw_jane_split.rs"]
+pub(super) mod jane_split;
 #[path = "draw_migrate.rs"]
 pub(super) mod migrate;
 #[path = "draw_placeholders.rs"]
 pub(super) mod placeholders;
+#[path = "draw_reserve.rs"]
+pub(super) mod preflight;
 #[path = "draw_reconstruct.rs"]
 pub(super) mod reconstruct;
 #[path = "repair_reconstruction.rs"]
@@ -84,6 +88,29 @@ pub(super) static PROFILES: LazyLock<Vec<Profile>> = LazyLock::new(|| {
         })
         .collect()
 });
+
+// Only indexed parts with an unambiguous one-to-one history are safe to
+// compare across game versions when choosing an outfit.
+pub(super) fn switch_alias(id: &str) -> Option<(&'static Profile, &'static Profile)> {
+    let mut candidates = migrate::HISTORY.iter().filter(|r| r.then.ib == id);
+    let rev = candidates.next()?;
+    // Multiple UV formats can describe the same indexed draw. Require
+    // all revisions to agree on a one-to-one mapping of its parts.
+    if rev.split != "same"
+        || rev.then.parts.len() != rev.now.parts.len()
+        || rev.then.ib == rev.now.ib
+        || PROFILES.iter().any(|p| p.ib == id)
+        || candidates.any(|r| {
+            r.split != "same"
+                || r.then.parts != rev.then.parts
+                || r.now.ib != rev.now.ib
+                || r.now.parts != rev.now.parts
+        })
+    {
+        return None;
+    }
+    Some((&rev.then, rev.now))
+}
 
 type LayoutKey = [&'static str; 4];
 type Layout = (usize, &'static str);
@@ -1512,6 +1539,7 @@ pub(super) fn apply_known(
             .plan(p, force)
             .or_else(|| model.split_bound(p))
             .or_else(|| model.variants(p))
+            .or_else(|| model.menu_variants(p))
         else {
             continue;
         };

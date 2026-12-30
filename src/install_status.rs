@@ -153,7 +153,7 @@ impl Ui {
         let preferred = if self.general {
             ""
         } else {
-            self.store_agent().name.as_str()
+            self.agent().name.as_str()
         };
         let (status, file, agent) = self.tools.installed.summary(item, preferred)?;
         let route = other::route(agent).to_string();

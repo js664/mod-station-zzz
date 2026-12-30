@@ -303,6 +303,9 @@ impl Ui {
     }
     pub fn overlays(&self, window: &Window, cx: &mut Context<Self>) -> Div {
         let mut layer = div().absolute().inset_0();
+        if !self.downloads.failures.is_empty() {
+            return layer.child(self.dialog_in("download-issue", self.failure_dialog(cx)));
+        }
         if self.dropped.open(){return layer.child(self.dialog_in("local-install",self.drop_view(cx)))}
         if self.wardrobe.open(){return layer.child(self.dialog_in("wardrobe",self.wardrobe_view(cx)))}
         if self.controls.settings{return layer.child(self.dialog_in("controls",self.control_settings(cx)))}

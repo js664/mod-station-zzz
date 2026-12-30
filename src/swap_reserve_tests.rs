@@ -139,3 +139,93 @@ fn never_replace_or_remove_an_unowned_or_edited_swap_file() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn old_direct_exports_are_protected_before_repair_only_with_complete_proof() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let dir = root.join("Zhu Yuan/DISABLED_Straitjacket");
+    fs::create_dir_all(&dir)?;
+    let ini = r#"[TextureOverridePosition]
+hash=f3569f8d
+vb2=ResourceB
+vb0=ResourceP
+handling=skip
+draw=3,0
+[TextureOverrideUV]
+hash=160872c0
+vb1=ResourceT
+[TextureOverrideBlend]
+hash=5e942526
+[TextureOverrideLimit]
+hash=291f7f5a
+[TextureOverrideIB]
+hash=a4aeb1d5
+handling=skip
+[TextureOverrideBody]
+hash=a4aeb1d5
+match_first_index=0
+ib=ResourceIndex
+drawindexed=auto
+[ResourceIndex]
+format=R16_UINT
+filename=index.ib
+[ResourceP]
+stride=40
+filename=p.buf
+[ResourceB]
+stride=32
+filename=b.buf
+[ResourceT]
+stride=24
+filename=t.buf
+"#;
+    let file = dir.join("old.ini");
+    fs::write(&file, ini)?;
+    for (name, stride) in [("p", 40), ("b", 32), ("t", 24)] {
+        fs::write(dir.join(format!("{name}.buf")), vec![0u8; 3 * stride])?;
+    }
+    fs::write(dir.join("index.ib"), [0, 0, 1, 0, 2, 0])?;
+    let result = sync(root, true)?;
+    assert_eq!(result.meshes, 1);
+    let output = fs::read_to_string(root.join(FILE))?;
+    assert!(output.contains("hash = 291f7f5a"));
+    assert!(output.contains("override_vertex_count = 3"));
+    assert!(!output.contains("Resource"));
+    assert_eq!(fs::read_to_string(&file)?, ini);
+    assert!(!sync(root, true)?.changed);
+    for broken in [
+        ini.replace("f3569f8d", "01234567"),
+        ini.replace("draw=3,0", "draw=4,0"),
+        ini.replace("hash=291f7f5a", "hash=291f7f5a\nrun=CommandListOther"),
+        ini.replace("match_first_index=0", "match_first_index=2"),
+        ini.replace("filename=p.buf", "filename=../p.buf"),
+    ] {
+        fs::write(&file, broken)?;
+        assert_eq!(sync(root, true)?.meshes, 0);
+    }
+    fs::write(&file, ini)?;
+    fs::write(dir.join("index.ib"), [0, 0, 1, 0, 3, 0])?;
+    assert_eq!(sync(root, true)?.meshes, 0);
+    fs::write(dir.join("index.ib"), [0, 0, 1, 0, 2, 0])?;
+    fs::write(dir.join("t.buf"), [0; 71])?;
+    assert_eq!(sync(root, true)?.meshes, 0);
+    Ok(())
+}
+
+#[test]
+fn only_increased_verified_limits_prompt_a_reload() {
+    let mut report = Report::default();
+    report.meshes.insert("291f7f5a".into(), (44450, 40));
+    let before = b"[TextureOverrideBody]\nhash=291f7f5a\noverride_vertex_count=27900\n";
+    let after = b"[TextureOverrideBody]\nhash=291f7f5a\noverride_vertex_count=44450\n";
+    report.check_capacity(after, after);
+    report.check_capacity(after, before);
+    report.check_capacity(
+        before,
+        b"[TextureOverrideBody]\nhash=ffffffff\noverride_vertex_count=44450\n",
+    );
+    assert!(report.reload_hint().is_none());
+    report.check_capacity(before, after);
+    assert!(report.reload_hint().unwrap().contains("44450"));
+}

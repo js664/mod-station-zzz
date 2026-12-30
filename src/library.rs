@@ -31,13 +31,7 @@ pub fn home() -> PathBuf {
     static HOME: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     HOME.get_or_init(|| {
         let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());
-        // Existing installs keep all rollback paths, archives, preferences and thumbnails.
-        let legacy = local.join("Switchboard");
-        if legacy.is_dir() {
-            legacy
-        } else {
-            local.join("ModStation")
-        }
+        super::setup::profile_home(&local)
     })
     .clone()
 }

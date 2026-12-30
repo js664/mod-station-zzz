@@ -185,6 +185,8 @@ struct Job {
     retried: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     skipped: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    texture_base: Option<String>,
     replace: Option<updates::Source>,
     agent: String,
     listing: Listing,
@@ -214,7 +216,7 @@ fn cover_art(path: std::path::PathBuf, side: f32) -> Div {
         .justify_center()
         .overflow_hidden()
         .child(
-            img(path)
+            covers::artwork(path)
                 .flex_none()
                 .w(px(side))
                 .min_h(px(side))
@@ -565,7 +567,9 @@ impl Ui {
             capture: None,
             undo: None,
             toggles: Default::default(),
-            status: if root().is_dir() {
+            status: if let Some(message) = setup::channel_notice() {
+                message.into()
+            } else if root().is_dir() {
                 "Press F10 in ZZZ to apply changes".into()
             } else {
                 "ZZMI Mods folder unavailable".into()
@@ -736,8 +740,8 @@ impl Ui {
         self.select_library(i, false, cx)
     }
     fn select_library(&mut self, i: usize, from_folder: bool, cx: &mut Context<Self>) {
-        self.folders.store_from_folder = false;
-        self.folders.editor_from_folder = from_folder;
+        self.folders.team = None;
+        self.folders.editor_from_folder = false;
         self.alerts.dirty = true;
         if self.selected != i || self.shop || self.expanded.is_some() {
             self.navigation_sound();
@@ -1052,7 +1056,7 @@ impl Ui {
                 }
                 self.destination = if self.general
                     || self.catalog.is_some()
-                    || categories::is_type(self.store_agent().id)
+                    || categories::is_type(self.agent().id)
                 {
                     let group = categories::destination(cat);
                     self.agents
@@ -1061,7 +1065,7 @@ impl Ui {
                         .map(|a| a.name.clone())
                         .unwrap_or_else(|| group.to_owned())
                 } else {
-                    self.store_agent().name.clone()
+                    self.agent().name.clone()
                 };
                 self.set_gallery(photos, cx);
                 self.gallery.about = Some(about);
@@ -1163,7 +1167,7 @@ impl Ui {
             if self.general {
                 self.types.current
             } else {
-                self.store_agent().id
+                self.agent().id
             },
             self.active_query.clone(),
             self.page,
@@ -1301,10 +1305,6 @@ impl Ui {
                 self.restore_catalog(cx);
                 return;
             }
-            if self.folders.store_from_folder {
-                self.return_to_folder_picker(cx);
-                return;
-            }
             self.shop = false;
             self.general = false;
             self.page = 1;
@@ -1362,6 +1362,7 @@ impl Ui {
             restore: None,
             retried: false,
             skipped: String::new(),
+            texture_base: None,
             replace: None,
             agent: self.destination.clone(),
             listing,
@@ -1394,10 +1395,11 @@ impl Ui {
             if matches!(outcome, Outcome::Installed) && let Some(token) = finished {
                 job.skipped = token.warning();
             }
-            if !matches!(&outcome, Outcome::Failed(_))
-                && !self.waiting.iter().any(|j| j.same_archive(&job.file))
-            {
-                download::discard(&job.file);
+            if !self.waiting.iter().any(|j| j.same_archive(&job.file)) {
+                download::release(&job.file, matches!(&outcome, Outcome::Failed(_)));
+            }
+            if let Outcome::Failed(message) = &outcome {
+                self.downloads.failures.push_back((job.clone(), message.clone()));
             }
             if let Some(ix) = job.restore {
                 self.complete_import_job(ix, &job, outcome, cx);
@@ -1509,6 +1511,7 @@ impl Ui {
             restore: _,
             retried,
             skipped: _,
+            texture_base,
             replace,
             file,
             agent,
@@ -1542,7 +1545,7 @@ impl Ui {
                     transfer::restore_member(&root(), &batch, &job, &tx, &token)
                 }
                 Some((None, _)) => Err(anyhow::anyhow!("Missing import session")),
-                None => store::install_or_update(&agent, &m, &file, &tx, &token, replace.as_ref()),
+                None => store::install_or_update(&agent, &m, &file, &tx, &token, replace.as_ref(), texture_base.as_deref()),
             };
             let end = match result {
                 Ok(_) => Msg::Done,
@@ -1631,6 +1634,7 @@ impl Ui {
         self.reset_panels();
         self.tools.typing = false;
         self.show_queue = true;
+        self.downloads.texture_picker = None;
         self.field = Field::None;
         self.capture = None;
         self.confirm = false;
@@ -1642,6 +1646,7 @@ impl Ui {
     }
     fn close_downloads(&mut self, cx: &mut Context<Self>) {
         self.show_queue = false;
+        self.downloads.texture_picker = None;
         self.field = Field::None;
         cx.notify();
     }
@@ -1738,6 +1743,8 @@ impl Ui {
         };
         let agent = j.agent.clone();
         let id = j.file.id;
+        let needs_base = matches!(state, Outcome::Failed(msg) if msg.starts_with(store::textures::NEEDS_BASE));
+        let failed = matches!(state, Outcome::Failed(_));
         let status = match state {
             Outcome::Installed => "Installed",
             Outcome::Failed(msg) => msg.as_str(),
@@ -1770,12 +1777,24 @@ impl Ui {
                 .when(
                     !matches!(state, Outcome::Installed) && !self.queued(j.file.id),
                     |d| {
-                        d.child(btn(("retryjob", i)).child("Retry").on_click(cx.listener(
+                        d.when(failed, |d| {
+                            d.child(btn(("download-info", i)).child("Details")
+                                .on_click(cx.listener(move |s, _, _, cx| {
+                                    if let Some((job, Outcome::Failed(message))) = s.recent.iter().find(|(j, _)| j.file.id == id) {
+                                        s.downloads.failures.push_back((job.clone(), message.clone()));
+                                        cx.notify();
+                                    }
+                                })))
+                        }).child(btn(("retryjob", i)).child(if needs_base { "Choose base" } else { "Retry" }).on_click(cx.listener(
                             move |s, _, _, cx| {
                                 if let Some((job, _)) =
                                     s.recent.iter().find(|(j, _)| j.file.id == id)
                                 {
-                                    s.enqueue(job.clone(), cx)
+                                    if needs_base {
+                                        s.choose_texture_base(&job.clone(), cx);
+                                    } else {
+                                        s.enqueue(job.clone(), cx)
+                                    }
                                 }
                             },
                         )))
@@ -1914,6 +1933,11 @@ impl Ui {
         if !self.downloads.message.is_empty() {
             pane = pane.child(self.queue_warning(cx));
         }
+        if let Some((id, options)) = &self.downloads.texture_picker
+            && let Some((job, _)) = self.recent.iter().find(|(j, _)| j.file.id == *id)
+        {
+            return pane.child(self.texture_choices(job, options, cx)).into_any_element();
+        }
         if empty {
             pane = pane.child(
                 col()
@@ -1956,7 +1980,7 @@ impl Ui {
         pane.into_any_element()
     }
     fn open_store(&mut self, cx: &mut Context<Self>) {
-        self.folders.store_from_folder = false;
+        self.folders.team = None;
         self.discard_creator();
         self.general = true;
         self.catalog = None;
@@ -1983,7 +2007,9 @@ impl Ui {
             self.gallery = Default::default();
             self.sort_menu = false;
             self.types.open = false;
-            self.select(i, cx);
+            let team = self.folders.team.clone().filter(|_| self.selected == i);
+            self.select_library(i, team.is_some(), cx);
+            self.folders.team = team;
             self.expanded = self.mods.iter().position(|m| m.file_id == file_id);
             if self.expanded.is_none() {
                 self.say("This download is no longer installed", true)
@@ -2133,6 +2159,13 @@ impl Ui {
     }
     fn handle_key(&mut self, key: &Keystroke, held: bool, cx: &mut Context<Self>) {
         let k = key.key.as_str();
+        if !self.downloads.failures.is_empty() {
+            if k == "escape" && !held {
+                self.downloads.failures.pop_front();
+                cx.notify();
+            }
+            return;
+        }
         let m = key.modifiers;
         if self.controls.settings {if !held{self.binding_input(key,cx)}return}
         if self.dropped.open() || self.controls.radial() || self.wardrobe.open(){
@@ -2280,6 +2313,8 @@ impl Ui {
                 self.field = Field::None
             } else if self.shop {
                 self.leave(cx)
+            } else if self.expanded.is_none() && self.team_name().is_some() {
+                self.back_to_team(cx)
             } else {
                 self.close_editor(cx)
             }
@@ -2365,6 +2400,12 @@ impl Ui {
             return;
         }
         if self.field == Field::None {
+            if m.control && matches!(k, "left" | "right") && self.clean_library()
+                && let Some((prev, next)) = self.adjacent_agents()
+            {
+                if !held { self.jump_agent(if k == "left" {prev} else {next}, cx); }
+                return;
+            }
             if k == "tab" && !self.shop && !self.picks.active {
                 let indices = self.visible_mods();
                 if !indices.is_empty() {
@@ -2620,7 +2661,7 @@ impl Ui {
             if folded {
                 continue;
             }
-            let sel = self.tools.page.is_none() && !self.folders.store_from_folder && !self.general && !self.show_queue && !self.storage.open && i == self.selected;
+            let sel = self.tools.page.is_none() && self.team_name().is_none() && !self.general && !self.show_queue && !self.storage.open && i == self.selected;
             let t = self.motion.nav_level(i);
             let weight = FontWeight::BLACK;
             // The portrait and name never move. Reserve trailing space only
@@ -3631,7 +3672,7 @@ impl Render for Ui {
             if self.gallery.full {
                 return base.child(self.mod_page(height, cx)).into_any_element();
             }
-            Some(self.mod_page(if self.folders.store_from_folder {height} else {content_height}, cx))
+            Some(self.mod_page(content_height, cx))
         } else {
             None
         };
@@ -3648,21 +3689,18 @@ impl Render for Ui {
                 d.child(div().absolute().inset_0().occlude().bg(rgba(0x00000066)))
             });
         let base = base.child(rail);
-        let folder_shop = self.shop && self.folders.store_from_folder && !self.show_queue && !self.storage.open && !self.check.open && self.tools.page.is_none();
         let workspace = col()
             .flex_1()
             .min_w_0()
             .min_h_0()
-            .when(!folder_shop && !matches!(self.tools.page,Some(manager::Page::Presets|manager::Page::Folders)), |d| d.child(self.preset_header(cx)));
+            .when(!matches!(self.tools.page,Some(manager::Page::Presets|manager::Page::Folders)), |d| d.child(self.preset_header(cx)));
         if let Some(page) = page {
             return base
                 .child(workspace.child(self.workspace_content(page)))
                 .child(self.overlays(window, cx))
                 .into_any_element();
         }
-        let header=if folder_shop && self.creator.is_none() && self.catalog.is_none() {
-            self.folder_store_heading(cx)
-        }else if self.shop && let Some(view)=&self.creator{
+        let header=if self.shop && let Some(view)=&self.creator{
             self.creator_heading(view,cx)
         }else if self.ranked_store(){
             self.discovery_header(cx)

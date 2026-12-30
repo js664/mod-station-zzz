@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 3,
+  "revision": 6,
   "profiles": "d61069f",
   "aliases": [
     {
@@ -327,6 +327,431 @@
       "profile": "ZhuYuan Body",
       "role": "ib",
       "old": "a4aeb1d5"
+    },
+    {
+      "profile": "Anby Hair",
+      "role": "uv",
+      "old": "39538886"
+    },
+    {
+      "profile": "Caesar Body",
+      "role": "uv",
+      "old": "3b2a70a5"
+    },
+    {
+      "profile": "Caesar Hair",
+      "role": "uv",
+      "old": "af291513"
+    },
+    {
+      "profile": "Ellen Body",
+      "role": "ib",
+      "old": "a72cfb34"
+    },
+    {
+      "profile": "Ellen Body",
+      "role": "output",
+      "old": "7bd3f8c2"
+    },
+    {
+      "profile": "Ellen Body",
+      "role": "uv",
+      "old": "26966844"
+    },
+    {
+      "profile": "Grace Hair",
+      "role": "uv",
+      "old": "d21f32ad"
+    },
+    {
+      "profile": "Jane Body",
+      "role": "ib",
+      "old": "e2c0144e"
+    },
+    {
+      "profile": "Jane Body",
+      "role": "output",
+      "old": "d1aa4b85"
+    },
+    {
+      "profile": "Jane Body",
+      "role": "uv",
+      "old": "8b85c03e"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "ib",
+      "old": "7b16a708"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "ib",
+      "old": "9268a5af"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "output",
+      "old": "2d06e785"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "output",
+      "old": "5721e4e7"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "uv",
+      "old": "257a90d6"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "uv",
+      "old": "acec29f8"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "uv",
+      "old": "c8ad344e"
+    },
+    {
+      "profile": "Koleda Body",
+      "role": "uv",
+      "old": "e3021a32"
+    },
+    {
+      "profile": "Koleda Hair",
+      "role": "uv",
+      "old": "1a9b182a"
+    },
+    {
+      "profile": "Piper Hair",
+      "role": "uv",
+      "old": "fd1b9c29"
+    },
+    {
+      "profile": "Qingyi Body",
+      "role": "ib",
+      "old": "d915de65"
+    },
+    {
+      "profile": "Qingyi Body",
+      "role": "output",
+      "old": "b1f382cd"
+    },
+    {
+      "profile": "Qingyi Body",
+      "role": "uv",
+      "old": "00487185"
+    },
+    {
+      "profile": "Qingyi Hair",
+      "role": "uv",
+      "old": "0643440c"
+    },
+    {
+      "profile": "Remielle Body",
+      "role": "ib",
+      "old": "785b21f5"
+    },
+    {
+      "profile": "Remielle Body",
+      "role": "output",
+      "old": "7a92a10a"
+    },
+    {
+      "profile": "Remielle Body",
+      "role": "uv",
+      "old": "9e33a8b6"
+    },
+    {
+      "profile": "RemielleMoonlight Body",
+      "role": "ib",
+      "old": "f57f3e40"
+    },
+    {
+      "profile": "RemielleMoonlight Body",
+      "role": "output",
+      "old": "22ec622c"
+    },
+    {
+      "profile": "RemielleMoonlight Body",
+      "role": "uv",
+      "old": "5dcc6ee1"
+    },
+    {
+      "profile": "RemielleMoonlight Legs",
+      "role": "ib",
+      "old": "09a51ed3"
+    },
+    {
+      "profile": "RemielleMoonlight Legs",
+      "role": "output",
+      "old": "96dc0a8e"
+    },
+    {
+      "profile": "RemielleMoonlight Legs",
+      "role": "uv",
+      "old": "7c0db158"
+    },
+    {
+      "profile": "RemielleSummer Body",
+      "role": "ib",
+      "old": "241deac5"
+    },
+    {
+      "profile": "RemielleSummer Body",
+      "role": "output",
+      "old": "48288582"
+    },
+    {
+      "profile": "RemielleSummer Body",
+      "role": "uv",
+      "old": "c55c57ce"
+    },
+    {
+      "profile": "Sigrid Body",
+      "role": "ib",
+      "old": "a23aa8a3"
+    },
+    {
+      "profile": "Sigrid Body",
+      "role": "output",
+      "old": "01b35c45"
+    },
+    {
+      "profile": "Sigrid Body",
+      "role": "uv",
+      "old": "f6474154"
+    },
+    {
+      "profile": "Wise Body",
+      "role": "ib",
+      "old": "054ea752"
+    },
+    {
+      "profile": "Wise Body",
+      "role": "output",
+      "old": "73c48816"
+    },
+    {
+      "profile": "Wise Body",
+      "role": "uv",
+      "old": "a012c752"
+    },
+    {
+      "profile": "Yixuan Bottle",
+      "role": "ib",
+      "old": "0219df6e"
+    },
+    {
+      "profile": "Yixuan Bottle",
+      "role": "output",
+      "old": "d000beae"
+    },
+    {
+      "profile": "Yixuan Bottle",
+      "role": "uv",
+      "old": "f05da93a"
+    },
+    {
+      "profile": "ZhuYuan Hair",
+      "role": "uv",
+      "old": "fdc045fc"
+    },
+    {
+      "profile": "BelleSunlight BackRibbon",
+      "role": "position",
+      "old": "903e5a55"
+    },
+    {
+      "profile": "BelleSunlight Body",
+      "role": "position",
+      "old": "0b3c5e7c"
+    },
+    {
+      "profile": "BelleSunlight Earring",
+      "role": "position",
+      "old": "fc4bea64"
+    },
+    {
+      "profile": "Eldreda Eyebrows",
+      "role": "position",
+      "old": "d8da4d88"
+    },
+    {
+      "profile": "Ellen Body",
+      "role": "position",
+      "old": "89d5fba4"
+    },
+    {
+      "profile": "Harumasa Body",
+      "role": "position",
+      "old": "3fa41462"
+    },
+    {
+      "profile": "Jane Body",
+      "role": "position",
+      "old": "06f9bc49"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "position",
+      "old": "24323bf9"
+    },
+    {
+      "profile": "Jane Hair",
+      "role": "position",
+      "old": "e7a3b7dc"
+    },
+    {
+      "profile": "Lighter Body",
+      "role": "position",
+      "old": "0baec6b7"
+    },
+    {
+      "profile": "Lighter Body",
+      "role": "position",
+      "old": "5e461440"
+    },
+    {
+      "profile": "Lucy Body",
+      "role": "position",
+      "old": "5da9dafc"
+    },
+    {
+      "profile": "Nekomata Body",
+      "role": "position",
+      "old": "2c317dda"
+    },
+    {
+      "profile": "Nekomata Legs",
+      "role": "position",
+      "old": "6abb714e"
+    },
+    {
+      "profile": "Nicole Body",
+      "role": "position",
+      "old": "89df5a07"
+    },
+    {
+      "profile": "Nicole Hair",
+      "role": "position",
+      "old": "199853eb"
+    },
+    {
+      "profile": "Piper Body",
+      "role": "position",
+      "old": "b2f3e6aa"
+    },
+    {
+      "profile": "Promeia Coat",
+      "role": "position",
+      "old": "1d63183b"
+    },
+    {
+      "profile": "Promeia Coat",
+      "role": "position",
+      "old": "d43597aa"
+    },
+    {
+      "profile": "Promeia Hair",
+      "role": "position",
+      "old": "35096cb6"
+    },
+    {
+      "profile": "Promeia Legs",
+      "role": "position",
+      "old": "0b822797"
+    },
+    {
+      "profile": "Promeia Legs",
+      "role": "position",
+      "old": "595bd76e"
+    },
+    {
+      "profile": "Promeia NoCoatTorso",
+      "role": "position",
+      "old": "bf938187"
+    },
+    {
+      "profile": "Promeia Torso",
+      "role": "position",
+      "old": "a7769c93"
+    },
+    {
+      "profile": "Promeia Torso",
+      "role": "position",
+      "old": "ffaa183a"
+    },
+    {
+      "profile": "Qingyi Body",
+      "role": "position",
+      "old": "dd421c3a"
+    },
+    {
+      "profile": "Remielle Body",
+      "role": "position",
+      "old": "679a1bd8"
+    },
+    {
+      "profile": "RemielleMoonlight Body",
+      "role": "position",
+      "old": "554d46cf"
+    },
+    {
+      "profile": "RemielleMoonlight Legs",
+      "role": "position",
+      "old": "fa9635bc"
+    },
+    {
+      "profile": "RemielleSummer Body",
+      "role": "position",
+      "old": "13c77c3a"
+    },
+    {
+      "profile": "Sigrid Body",
+      "role": "position",
+      "old": "08c15b45"
+    },
+    {
+      "profile": "SunnaMaid Body",
+      "role": "position",
+      "old": "c77b3235"
+    },
+    {
+      "profile": "SunnaMaid Hair",
+      "role": "position",
+      "old": "327644ee"
+    },
+    {
+      "profile": "Wise Body",
+      "role": "position",
+      "old": "9581de22"
+    },
+    {
+      "profile": "Wise Hair",
+      "role": "position",
+      "old": "6235fa7f"
+    },
+    {
+      "profile": "WiseCrane Body",
+      "role": "position",
+      "old": "ae59eabb"
+    },
+    {
+      "profile": "Yixuan Bottle",
+      "role": "position",
+      "old": "d0ff2c18"
+    },
+    {
+      "profile": "YuzuhaSummer Body",
+      "role": "position",
+      "old": "a3b56c9b"
+    },
+    {
+      "profile": "ZhuYuan Body",
+      "role": "position",
+      "old": "f3569f8d"
     }
   ],
   "components": [

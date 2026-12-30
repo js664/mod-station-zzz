@@ -216,7 +216,9 @@ impl Ui {
             Archive => ("archive", "Archive", 0xb49bff),
             Delete => (
                 "trash",
-                if self.tools.settings.skip_delete_confirmation {
+                if m.enabled {
+                    "Disable & review deletion"
+                } else if self.tools.settings.skip_delete_confirmation {
                     "Delete"
                 } else {
                     "Delete…"
@@ -232,9 +234,9 @@ impl Ui {
             }
             Cover | Organize | Target => button.child(skin::chevrons()),
             Archive => button.child(subtitle("KEEP FILES", 0xc3acff)),
-            Delete => button.child(subtitle("PERMANENT", 0xff9386)),
+            Delete => button.when(!m.enabled, |d| d.child(subtitle("PERMANENT", 0xff9386))),
         };
-        if m.enabled && matches!(which, Archive | Delete) {
+        if m.enabled && matches!(which, Archive) {
             return menu_action(("mod-action", which as usize), glyph, name, DIM)
                 .child(subtitle("DISABLE FIRST", DIM)).opacity(0.65).cursor_default()
                 .tooltip(|_, cx| cx.new(|_| Tip("Disable this mod in the library first")).into());

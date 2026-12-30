@@ -138,7 +138,6 @@ impl Ui {
     pub(super) fn global_store(&self) -> bool {
         self.shop
             && self.general
-            && !self.folders.store_from_folder
             && self.catalog.is_none()
             && self.creator.is_none()
     }

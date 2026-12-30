@@ -56,7 +56,7 @@ pub(super) fn failure(error: anyhow::Error) -> Msg {
     }
     match e.status() {
         Some(StatusCode::NOT_FOUND | StatusCode::GONE) => {
-            Msg::Error("This file is no longer available on GameBanana".into())
+            Msg::Error("File no longer available on GameBanana · Try other files".into())
         }
         Some(StatusCode::TOO_MANY_REQUESTS) => {
             Msg::Error("GameBanana rate limit reached. Retry in a few minutes.".into())
@@ -211,6 +211,16 @@ pub(crate) fn discard(file: &FileChoice) {
         let _ = std::fs::remove_file(path.with_extension("state"));
         let _ = std::fs::remove_file(path);
     }
+}
+// Full packages have already served their purpose, even if extraction
+// failed. Retain only resumable, incomplete transfers on a network failure.
+pub(crate) fn release(file: &FileChoice, failed: bool) {
+    if !failed || !resumable(saved(file), file.size) {
+        discard(file);
+    }
+}
+fn resumable(done: u64, size: u64) -> bool {
+    done > 0 && done < size
 }
 pub(crate) fn saved(file: &FileChoice) -> u64 {
     cache_path(&crate::home().join("Downloads"), file)
@@ -873,7 +883,23 @@ fn fetch_inner(
                 speed: Cell::new(0.),
             },
         };
-        let result = interruptible(token, worker.with_status(url, parallel)).await;
+        let mut result = interruptible(token, worker.with_status(url, parallel)).await;
+        // A missing edge copy isn't proof the listing has been removed. Retry
+        // once via the official gateway, retaining the original file identity.
+        let gateway_url = worker.gateway.borrow().clone();
+        if result.as_ref().err().and_then(|e| e.downcast_ref::<reqwest::Error>())
+            .is_some_and(|e| e.status() == Some(StatusCode::NOT_FOUND)
+                && e.url().and_then(|u| u.host_str()).is_some_and(|s| s.starts_with("filecache") && s.ends_with(".gamebanana.com")))
+            && !file.checksum.is_empty()
+            && let Some(mut gateway) = gateway_url.and_then(|s| reqwest::Url::parse(&s).ok())
+            && gateway.host_str() == Some("files.gamebanana.com")
+        {
+            token.check()?;
+            tx.send(Msg::Status("Retrying through GameBanana…".into()))?;
+            gateway.query_pairs_mut().append_pair("retry", &file.id.to_string());
+            worker.reset(false)?;
+            result = interruptible(token, worker.with_status(gateway.as_str(), false)).await;
+        }
         worker.record()?;
         result
     })?;
@@ -910,6 +936,14 @@ fn fetch_inner(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_incomplete_transfers_need_local_storage() {
+        assert!(!resumable(0, 100));
+        assert!(resumable(55, 100));
+        assert!(!resumable(100, 100));
+        assert!(!resumable(105, 100));
+    }
+
     #[test]
     fn rate_accounts_for_a_stall_and_a_short_burst() {
         let fast = sampled_rate(0., 1_000_000, 0.5);

@@ -20,6 +20,32 @@ pub(super) struct Dependency {
 // GameBanana listing 542524 and its v12 ZIP in FAQ.txt. The base helmet
 // uses just four vertices. It must NEVER replace the custom 1,656-row one.
 const TABLE: &[Dependency] = &[
+    // The MegaToggle v6 controller ships with textures but omits all 11
+    // mesh variants. The six-look download on the same page is incomplete.
+    Dependency {
+        addon: (569655, 1899683, 1795344771, "zybh-megatoggle-v6.zip"),
+        local_dir: "ZhuYuan",
+        signatures: &[
+            (
+                "ZhuYuanMenu.hlsl",
+                "78fff28c2a6eb1ebed2e20bbdce93ae5ababafbef85f749d9f648c0420f2297c",
+            ),
+            (
+                "ZhuYuanRecolor.hlsl",
+                "e83647f0cd297e9da8c02fe9953cbe8d3bfc60c2e268758e756592958c1019cb",
+            ),
+        ],
+        base: (
+            538625,
+            1290815,
+            1727739326,
+            "zhu_yuan_-_bottom_heavy_nsfw_.zip",
+        ),
+        base_dir: "ZhuYuan-BottomHeavy(NSFW)",
+        ini: "merged.ini",
+        ini_sha256: "dd970a448d05f9b44d01bb7623921fc00066df3f62362e1d9121d256aeb92eaf",
+        checksum: "f6481219c409d76f8febad73e88882ae",
+    },
     // The SFW Clothing Break package is INI-only. Its paired archive has
     // different geometry from the other download on the same listing.
     Dependency {
@@ -144,6 +170,15 @@ fn matches(path: &Path, expected: &str) -> bool {
 }
 
 impl Dependency {
+    pub(super) fn nested_release(page: u64, file: &FileChoice) -> Option<&'static Self> {
+        TABLE.iter().find(|row| {
+            row.nested() && (page, file.id, file.added, file.name.as_str()) == row.addon
+        })
+    }
+    fn nested(&self) -> bool {
+        self.addon.1 == 1899683
+    }
+
     pub(super) fn detect(root: &Path, id: &Release) -> Option<&'static Self> {
         TABLE.iter().find(|row| {
             (id.listing, id.file, id.added, id.name.as_str()) == row.addon && row.verified(root)
@@ -195,7 +230,8 @@ impl Dependency {
             let Ok(rel) = path.strip_prefix(&local) else {
                 continue;
             };
-            if rel.components().count() != 1
+            if !valid_relative(rel)
+                || (!self.nested() && rel.components().count() != 1)
                 || self
                     .signatures
                     .iter()

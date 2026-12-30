@@ -662,29 +662,67 @@ fn disguised(path: &Path) -> Result<bool> {
     Ok(false)
 }
 
+#[path = "texture_packs.rs"]
+pub(crate) mod textures;
+#[path = "pack_dependencies.rs"]
+mod dependencies;
+
+// Restore and repair need a complete mod. Interactive installs can also
+// compose a texture-only pack with a base explicitly selected by the user.
 pub(crate) fn extract(
     archive: &Path,
     dest: &Path,
     zip_format: bool,
     token: &Transfer,
 ) -> Result<()> {
+    ensure!(unpack(archive, dest, zip_format, token)?.is_none(), textures::CHOOSE);
+    Ok(())
+}
+pub(crate) fn unpack(
+    archive: &Path,
+    dest: &Path,
+    zip_format: bool,
+    token: &Transfer,
+) -> Result<Option<textures::Pack>> {
     use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
     // Keep the listed archive read-only until extraction has completed.
     let _archive = fs::OpenOptions::new().read(true).share_mode(1).open(archive)?;
     ensure!(fs::read_dir(dest)?.next().is_none(), "Expected an empty staging directory");
     let mut budget = LIMIT * 2;
+    // Some authors rename an archive without changing its container.
+    let mut header = [0; 8];
+    let len = fs::File::open(archive)?.read(&mut header)?;
+    let bytes = &header[..len];
+    let zip_format = if bytes.starts_with(b"PK\x03\x04") || bytes.starts_with(b"PK\x05\x06") {
+        true
+    } else if bytes.starts_with(b"Rar!\x1a\x07") || bytes.starts_with(b"7z\xbc\xaf\x27\x1c") {
+        false
+    } else {
+        zip_format
+    };
     if zip_format {
         let mut zip = zip::ZipArchive::new(fs::File::open(archive)?)?;
         ensure!(zip.len() < 25000, "Too many files");
         for i in 0..zip.len() {
             token.check()?;
             let mut f = zip.by_index(i)?;
-            let keep = admit(f.name())?;
+            // Some ZIP writers include the current directory as a root entry
+            // and prefix every member with "./". Validate the remaining name
+            // before joining, so absolute paths and parent hops still fail.
+            let mut name = f.name();
+            while let Some(rest) = name.strip_prefix("./").or_else(|| name.strip_prefix(".\\")) {
+                name = rest;
+            }
+            if name.is_empty() && f.is_dir() && !f.is_symlink() && f.size() == 0 {
+                continue;
+            }
+            let keep = admit(name)?;
             ensure!(
                 !f.is_symlink() && f.size() <= budget,
                 "Invalid entry or size"
             );
-            let path = dest.join(f.enclosed_name().context("Invalid path")?);
+            f.enclosed_name().context("Invalid path")?;
+            let path = dest.join(name);
             if f.is_dir() {
                 fs::create_dir_all(path)?;
                 continue;
@@ -831,12 +869,7 @@ pub(crate) fn extract(
             ini = true
         }
     }
-    if !ini {
-        let warning = token.warning();
-        if warning.is_empty() { bail!("No enabled ZZMI INI found in the archive") }
-        bail!("No enabled mod INI left · {warning}")
-    }
-    Ok(())
+    if ini { Ok(None) } else { textures::classify(dest, token).map(Some) }
 }
 pub(crate) async fn interruptible<F: std::future::Future<Output = Result<()>>>(
     token: &Transfer,
@@ -858,7 +891,7 @@ pub fn install(
     tx: &Sender<Msg>,
     token: &Transfer,
 ) -> Result<u64> {
-    install_or_update(agent, item, file, tx, token, None)
+    install_or_update(agent, item, file, tx, token, None, None)
 }
 pub fn install_or_update(
     agent: &str,
@@ -867,6 +900,7 @@ pub fn install_or_update(
     tx: &Sender<Msg>,
     token: &Transfer,
     replace: Option<&crate::updates::Source>,
+    texture_base: Option<&str>,
 ) -> Result<u64> {
     ensure!(
         (1..=LIMIT).contains(&file.size),
@@ -892,17 +926,26 @@ pub fn install_or_update(
     let archive = crate::download::cached(&archive, file, tx, token)?;
     token.check()?;
     let _ = tx.send(Msg::Status("Unpacking files…".into()));
-    extract(
+    let pack = unpack(
         &archive,
         &payload,
         file.name.to_lowercase().ends_with(".zip"),
         token,
     )?;
+    let local = texture_base.or_else(|| replace.filter(|_| item.id != 549141)
+        .map(|s| s.key.as_str()));
+    let (payload, base) = dependencies::assemble(
+        item.id, file, pack, &payload, local, &dir, tx, token,
+    )?;
+    let variant_base = base.as_deref();
     if let Some(src) = replace {
-        crate::updates::replace(src, &payload, file, token)?;
+        crate::updates::replace(src, &payload, file, token, variant_base)?;
         return Ok(file.id);
     }
-    let meta = json!({"installed":true,"favorite":false,"programs":[],"source":{"site":"gamebanana","modId":item.id,"modName":item.name,"sensitive":item.sensitive,"url":format!("https://gamebanana.com/mods/{}",item.id),"fileId":file.id,"fileName":file.name,"fileAdded":file.added,"installedAt":(now()/1000) as u64,"author":item.by,"ignoredUntil":0}});
+    let mut meta = json!({"installed":true,"favorite":false,"programs":[],"source":{"site":"gamebanana","modId":item.id,"modName":item.name,"sensitive":item.sensitive,"url":format!("https://gamebanana.com/mods/{}",item.id),"fileId":file.id,"fileName":file.name,"fileAdded":file.added,"installedAt":(now()/1000) as u64,"author":item.by,"ignoredUntil":0}});
+    if let Some(key) = variant_base {
+        meta["textureBase"] = json!(key);
+    }
     fs::write(
         payload.join(".modmanager.json"),
         serde_json::to_vec_pretty(&meta)?,
@@ -1023,6 +1066,48 @@ mod tests {
         assert!(file.is_file() && dest.join("Skin/merged.ini").is_file() && dest.join("Skin/body.ib").is_file());
         assert_eq!(WalkDir::new(&dest).into_iter().flatten().filter(|e| e.file_type().is_file()).count(), 2);
         assert!(token.warning().starts_with("Skipped 4 files") && token.warning().contains("helper.py"));
+        Ok(())
+    }
+    #[test]
+    fn zip_current_directory_prefix_keeps_path_checks() -> Result<()> {
+        use zip::write::SimpleFileOptions;
+        let t = tempfile::tempdir()?;
+        for (i, name) in ["./Skin/skin.ini", "./../outside.ini", ".//outside.ini", "./C:/outside.ini"]
+            .into_iter().enumerate()
+        {
+            let dest = t.path().join(i.to_string());
+            fs::create_dir(&dest)?;
+            let file = t.path().join("package.zip");
+            let mut zip = zip::ZipWriter::new(fs::File::create(&file)?);
+            zip.add_directory("./", SimpleFileOptions::default())?;
+            zip.start_file(name, SimpleFileOptions::default())?;
+            zip.write_all(b"[KeyBody]\nkey = x")?;
+            drop(zip.finish()?);
+            let result = extract(&file, &dest, true, &Transfer::default());
+            if i == 0 {
+                result?;
+                assert!(dest.join("Skin/skin.ini").is_file());
+            } else {
+                assert!(result.is_err());
+                assert!(fs::read_dir(&dest)?.next().is_none());
+            }
+            assert!(!t.path().join("outside.ini").exists());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn mislabeled_zip_is_extracted_by_signature() -> Result<()> {
+        let t = tempfile::tempdir()?;
+        let path = t.path().join("archive.rar");
+        let dest = t.path().join("stage");
+        fs::create_dir(&dest)?;
+        let mut zip = zip::ZipWriter::new(fs::File::create(&path)?);
+        zip.start_file("Skin/skin.ini", zip::write::SimpleFileOptions::default())?;
+        zip.write_all(b"[KeyExample]\nkey = H\n")?;
+        drop(zip.finish()?);
+        extract(&path, &dest, false, &Transfer::default())?;
+        assert!(dest.join("Skin/skin.ini").is_file());
         Ok(())
     }
     #[test]

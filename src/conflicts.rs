@@ -47,6 +47,12 @@ impl Hooks {
                 s.value("match_first_index").parse().ok(),
                 s.value("match_index_count").parse().ok(),
             );
+            // An invalid or duplicate constraint is not a wildcard.
+            if (s.has("match_first_index") && scope.0.is_none())
+                || (s.has("match_index_count") && scope.1.is_none())
+            {
+                continue;
+            }
             let linked = s
                 .fields
                 .iter()
@@ -69,6 +75,36 @@ impl Hooks {
                     .push(scope);
             }
         }
+    }
+    // Smart switching compares the intended outfit even before Repair runs.
+    // Keep diagnostics and automatic conflict resolution on actual live IDs.
+    fn for_switch(mut self) -> Self {
+        let mut aliases = Vec::new();
+        for ((id, kind), scopes) in &self.targets {
+            if kind != "indexed mesh" {
+                continue;
+            }
+            let Some((old, current)) = draws::switch_alias(id) else {
+                continue;
+            };
+            for (&(start, count), &(new_start, new_count)) in
+                old.parts.iter().zip(&current.parts)
+            {
+                if scopes.iter().any(|&(first, n)| {
+                    first.is_none_or(|i| i == start as u64)
+                        && n.is_none_or(|v| v == count as u64)
+                }) {
+                    aliases.push((current.ib, (Some(new_start as u64), Some(new_count as u64))));
+                }
+            }
+        }
+        for (id, scope) in aliases {
+            self.targets
+                .entry((id.to_owned(), "indexed mesh".to_owned()))
+                .or_default()
+                .push(scope);
+        }
+        self
     }
     fn overlaps(&self, other: &Self) -> BTreeSet<String> {
         self.targets
@@ -515,10 +551,10 @@ pub fn conflicting(target: &Path, others: Vec<(usize, PathBuf)>) -> Result<Vec<u
     if others.is_empty() {
         return Ok(vec![]);
     }
-    let wanted = hooks(target)?;
+    let wanted = hooks(target)?.for_switch();
     let mut ids = vec![];
     for (i, p) in others {
-        let other = hooks(&p)?;
+        let other = hooks(&p)?.for_switch();
         if !wanted.overlaps(&other).is_empty() {
             ids.push(i)
         }
@@ -529,6 +565,73 @@ pub fn conflicting(target: &Path, others: Vec<(usize, PathBuf)>) -> Result<Vec<u
 #[cfg(test)]
 mod smart_cases {
     use super::Hooks;
+    #[test]
+    fn smart_switch_matches_recipe_parts_across_characters() {
+        let binding = |id: &str, (start, count): (usize, usize)| {
+            let mut h = Hooks::default();
+            h.add(format!(
+                "[TextureOverrideExample]\nhash={id}\nmatch_first_index={start}\nmatch_index_count={count}\nib=ResourcePart"
+            ).as_bytes());
+            h.for_switch()
+        };
+        let mut tested = 0;
+        for alias in super::recipes::PACK.aliases.iter().filter(|a| a.role == "ib") {
+            let (old, now) = super::draws::switch_alias(&alias.old).expect(&alias.profile);
+            assert_eq!(now.label, alias.profile);
+            for (i, &from) in old.parts.iter().enumerate() {
+                let older = binding(old.ib, from);
+                for (j, &to) in now.parts.iter().enumerate() {
+                    let newer = binding(now.ib, to);
+                    assert_eq!(!older.overlaps(&newer).is_empty(), i == j, "{}", now.label);
+                }
+            }
+            tested += 1;
+        }
+        assert!(tested >= 32);
+    }
+
+    #[test]
+    fn smart_switch_tracks_jane_across_game_versions_in_both_directions() -> anyhow::Result<()> {
+        let d = tempfile::tempdir()?;
+        let old = d.path().join("DISABLED_Alice");
+        let merged = d.path().join("Jacketless");
+        let current = d.path().join("John");
+        for dir in [&old, &merged, &current] {
+            std::fs::create_dir(dir)?;
+        }
+        std::fs::write(old.join("a.ini"), b"[TextureOverrideBodyA]\nhash=e2c0144e\nmatch_first_index=0\nib=ResourceA")?;
+        std::fs::write(merged.join("b.ini"), b"[TextureOverrideBodyA]\nhash=e2c0144e\nrun=CommandListBody\n[CommandListBody]\nib=ResourceB")?;
+        std::fs::write(current.join("c.ini"), b"[TextureOverrideBodyA]\nhash=ba4255a5\nmatch_first_index=0\nmatch_index_count=40842\ndrawindexed=auto")?;
+        assert_eq!(
+            super::conflicting(&current, vec![(1, old.clone()), (2, merged)])?,
+            vec![1, 2]
+        );
+        assert_eq!(super::conflicting(&old, vec![(3, current.clone())])?, vec![3]);
+        assert!(super::active_overlaps(&[old, current]).0.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn smart_switch_preserves_draw_boundaries_and_ignores_non_mesh_hooks() {
+        let signature = |s: &str| {
+            let mut h = Hooks::default();
+            h.add(format!("[TextureOverridePart]\n{s}").as_bytes());
+            h.for_switch()
+        };
+        let modern = signature("hash=3275b812\nmatch_first_index=16986\nmatch_index_count=1572\nib=New");
+        let old = signature("hash=7b16a708\nmatch_first_index=33780\nmatch_index_count=1626\nib=Old");
+        assert!(!old.overlaps(&modern).is_empty());
+        for other in [
+            "hash=7b16a708\nmatch_first_index=0\nib=A",
+            "hash=7b16a708\nmatch_first_index=33780\nmatch_index_count=42\nib=B",
+            "hash=7b16a708\nmatch_first_index=33780\nthis=Texture",
+            "hash=e2c0144e\nmatch_first_index=0\nib=Body",
+            "hash=7b16a708\nmatch_first_index=invalid\nib=Part",
+        ] {
+            assert!(signature(other).overlaps(&modern).is_empty());
+        }
+    }
+
     #[test]
     fn merged_draw_conflicts_but_hotkey_or_other_part_does_not() {
         let mut a = Hooks::default();

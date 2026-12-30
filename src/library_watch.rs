@@ -69,6 +69,14 @@ impl Ui {
                     _ => (),
                 }
                 let Ok(done) = this.update(cx, |s, cx| {
+                    if s.tools.page == Some(manager::Page::Folders)
+                        && !s.shop && !s.storage.deleting && !s.delete_popup_open()
+                        && s.folders.dialog.is_none() && !s.preset_locked()
+                    {
+                        s.refresh();
+                        s.scan_folder(cx);
+                        return true;
+                    }
                     if s.shop
                         || s.tools.page.is_some()
                         || s.show_queue

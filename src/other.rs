@@ -181,71 +181,34 @@ impl Ui {
             && !self.storage.open
             && !self.check.open
             && self.tools.page.is_none();
-        let ink = if selected { DARK } else { WHITE };
-        row()
-            .id("other-nav").group("other-count").relative()
-            .when(!selected, |d|d.child(skin::surface(skin::Surface::Choice,18.).opacity(0.76)))
-            .mx_2()
-            .mb(px(5.))
-            .px_2()
-            .h(px(36.))
-            .gap_2()
-            .flex_none()
-            .rounded_full()
-            .border_2()
-            .border_color(rgb(if selected { DARK } else { SIDE }))
-            .bg(rgb(if selected { accent() } else { SIDE }))
-            .cursor_pointer()
-            .hover(move |d| {
-                d.border_color(rgb(accent()))
-                    .bg(rgb(if selected { accent_light() } else { PANEL }))
-            })
-            .child(
-                row()
-                    .size(px(23.))
-                    .rounded_full()
-                    .justify_center()
-                    .bg(rgb(DARK))
-                    .child(
-                        svg()
-                            .path("folder")
-                            .size(px(15.))
-                            .text_color(rgb(if selected { accent() } else { 0x38ceff })),
-                    ),
-            )
-            .child(
-                text(NAME, 14., ink).font_family(skin::DISPLAY)
-                    .italic()
-                    .font_weight(FontWeight::BLACK)
-                    .flex_1(),
-            )
-            .child(
-                row()
-                    .opacity(0.).group_hover("other-count",|v|v.opacity(1.))
-                    .rounded_full()
-                    .min_w(px(23.))
-                    .h(px(20.))
-                    .px_1()
-                    .justify_center()
-                    .bg(rgb(DARK))
-                    .child(
-                        text(
-                            self.agents[i].count.to_string(),
-                            11.5,
-                            if selected { accent() } else { WHITE },
-                        )
-                        .font_weight(FontWeight::BLACK),
-                    ),
-            )
-            .tooltip(|_, cx| {
-                cx.new(|_| polish::Tip("UI, uncategorized skins, Bangboo and miscellaneous mods"))
-                    .into()
-            })
-            .on_click(cx.listener(move |s, _, _, cx| {
-                s.filter.clear();
-                s.select(i, cx)
-            }))
-            .into_any_element()
+        let mut strip = row().mx_2().mb(px(5.)).gap_1().h(px(36.)).flex_none();
+        for (enabled, label, on) in [(false, NAME, selected), (true, "Enabled", self.viewing_enabled())] {
+            let ink = if on { DARK } else { WHITE };
+            let tint = if on { accent() } else if enabled { 0x69edb1 } else { 0x38ceff };
+            let tip = if enabled {
+                "All enabled mods across characters and Other".to_owned()
+            } else {
+                format!("{} installed · UI, Bangboo and miscellaneous mods", self.agents[i].count)
+            };
+            let glyph = row().size(px(21.)).flex_none().rounded_full().justify_center().bg(rgb(DARK))
+                .when(enabled, |d| d.child(icon("\u{e73e}").text_size(px(13.)).text_color(rgb(tint))))
+                .when(!enabled, |d| d.child(svg().path("folder").size(px(14.)).text_color(rgb(tint))));
+            strip = strip.child(row()
+                .id(if enabled { "enabled-nav" } else { "other-nav" })
+                .relative().flex_1().min_w_0().h_full().gap_1().justify_center()
+                .rounded_full().border_2().border_color(rgb(if on { DARK } else { SIDE }))
+                .bg(rgb(if on { accent() } else { SIDE }))
+                .when(!on, |d|d.child(skin::surface(skin::Surface::Choice,18.).opacity(0.76)))
+                .cursor_pointer().hover(|d| d.border_color(rgb(accent())))
+                .active(|d| d.opacity(0.8))
+                .child(glyph)
+                .child(text(label, 13., ink).font_family(skin::DISPLAY).italic().font_weight(FontWeight::BLACK))
+                .tooltip(move |_, cx| cx.new(|_| polish::DetailTip(tip.clone())).into())
+                .on_click(cx.listener(move |s, _, _, cx| {
+                    if enabled {s.open_enabled(cx)} else {s.filter.clear(); s.select(i, cx)}
+                })));
+        }
+        strip.into_any_element()
     }
     pub(super) fn open_library_store(&mut self, cx: &mut Context<Self>) {
         if self.is_other() {

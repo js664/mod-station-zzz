@@ -167,6 +167,7 @@ impl Ui {
             self.confirm = false;
             self.exit_selection();
             self.refresh();
+            if self.viewing_enabled() { self.scan_folder(cx); }
             self.sync_after_preset(cx);
             self.reload_preset_preview(cx);
             self.tools.scanned = false;

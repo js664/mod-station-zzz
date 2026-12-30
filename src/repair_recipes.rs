@@ -69,7 +69,8 @@ fn parse(bytes: &[u8]) -> Option<Pack> {
         return None;
     }
     for a in &p.aliases {
-        if !matches!(a.role.as_str(), "uv" | "output" | "ib")
+        if !matches!(a.role.as_str(), "uv" | "output" | "ib" | "position")
+            || (a.role == "position" && !draws::preflight::known_position(&a.profile, &a.old))
             || !hex(&a.old, 8)
             || !draws::PROFILES.iter().any(|q| q.label == a.profile)
             || !keys.insert((&a.profile, &a.role, &a.old))
@@ -190,11 +191,12 @@ mod tests {
             serde_json::from_slice(include_bytes!("repair_recipes.json")).unwrap();
         assert_eq!(
             validated_revision(&serde_json::to_vec(&value).unwrap()),
-            Some(3)
+            Some(6)
         );
         for (pointer, change) in [
             ("/profiles", "future"),
             ("/aliases/0/role", "run"),
+            ("/aliases/0/role", "position"),
             ("/aliases/0/old", "00000000\nrun=bad"),
             ("/dependencies/0/ini", "../bad.ini"),
             ("/components/0/streams/0", "aa"),

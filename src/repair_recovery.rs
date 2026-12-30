@@ -26,6 +26,7 @@ fn target(root: &Path, rel: &Path) -> Result<PathBuf> {
 #[derive(Default)]
 pub(super) struct Recovery {
     inserted: Vec<(PathBuf, Vec<u8>)>,
+    directories: Vec<PathBuf>,
     initial: Vec<(PathBuf, Vec<u8>)>,
     keep: bool,
 }
@@ -80,7 +81,8 @@ impl Recovery {
         let mut staged = vec![];
         for (file, bytes) in files {
             let rel = file.strip_prefix(&root)?;
-            let dest = target(&root, rel)?;
+            ensure!(candidate(rel), "Invalid asset path");
+            let dest = crate::original_files::location(&root, rel)?;
             ensure!(
                 !bytes.is_empty() && expected.remove(&dest.to_string_lossy().to_ascii_lowercase()),
                 "The outfit no longer requests this file"
@@ -97,6 +99,20 @@ impl Recovery {
         }
         // Save the complete recovery set before a new file becomes visible.
         for (file, bytes) in staged {
+            let rel = file.strip_prefix(&root)?;
+            let mut parent = root.clone();
+            for component in rel.parent().context("Missing asset folder")?.components() {
+                parent.push(component);
+                if !parent.try_exists()? {
+                    fs::create_dir(&parent)?;
+                    pending.directories.push(parent.clone());
+                }
+                ensure!(
+                    crate::collection::real(&parent) && parent.canonicalize()? == parent,
+                    "Asset folder changed"
+                );
+            }
+            ensure!(target(&root, rel)? == file, "Asset folder moved");
             publish_new(&file, &bytes)?;
             pending.inserted.push((file, bytes))
         }
@@ -119,7 +135,7 @@ impl Recovery {
 }
 impl Drop for Recovery {
     fn drop(&mut self) {
-        if self.keep || self.inserted.is_empty() {
+        if self.keep {
             return;
         }
         // In the event of a concurrent edit or partial I/O failure, a live
@@ -135,6 +151,9 @@ impl Drop for Recovery {
             if fs::read(path).is_ok_and(|v| v == *expected) {
                 let _ = fs::remove_file(path);
             }
+        }
+        for path in self.directories.iter().rev() {
+            let _ = fs::remove_dir(path);
         }
     }
 }

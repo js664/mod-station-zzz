@@ -261,7 +261,8 @@ impl File<'_> {
             }
         }
         let mut inner_skin = false;
-        for line in self.lines(mesh)? {
+        let mut mesh_lines = self.lines(mesh)?.into_iter().peekable();
+        while let Some(line) = mesh_lines.next() {
             if line.replace([' ', '\t'], "") == "run=commandlistskintexture" {
                 inner_skin = true;
                 continue;
@@ -271,6 +272,14 @@ impl File<'_> {
                     return None;
                 }
                 inner_skin = false;
+                // Merged mesh migration puts each automatic draw directly after
+                // its IB. Compare the selectors without that draw, and still
+                // insert SetTextures at the end of the IB line, before drawing.
+                if mesh_lines.peek().is_some_and(|next| {
+                    next.replace([' ', '\t'], "") == "drawindexed=auto"
+                }) {
+                    mesh_lines.next();
+                }
                 branches.push("bind".into())
             } else {
                 branches.push(line)
@@ -519,6 +528,61 @@ mod tests {
         fs::write(root.join("a.dds"), dds)?;
         Ok((dir, root.join("test.ini")))
     }
+    #[test]
+    fn merged_normal_maps_follow_each_automatic_draw_selector() -> Result<()> {
+        let (_dir, path) = fixture()?;
+        let input = "[TextureOverrideJaneBodyA]
+hash=ba4255a5
+match_first_index=0
+run=CommandListSkinTexture
+run=CommandListJaneBodyA
+[TextureOverrideJaneBodyANormalMap]
+hash=0165f71c
+run=CommandListJaneBodyANormalMap
+[CommandListJaneBodyA]
+if $swapvar == 0
+run=CommandListSkinTexture
+ib=ResourceJaneBodyAIB.0
+drawindexed = auto
+else if $swapvar == 1
+run=CommandListSkinTexture
+ib=ResourceJaneBodyAIB.1
+drawindexed = auto
+endif
+[CommandListJaneBodyANormalMap]
+if $swapvar == 0
+this=ResourceJaneBodyANormalMap.0
+else if $swapvar == 1
+this=ResourceJaneBodyANormalMap.1
+endif
+[ResourceJaneBodyANormalMap.0]
+filename=a.dds
+[ResourceJaneBodyANormalMap.1]
+filename=a.dds
+";
+        for bad in [
+            input.replace("drawindexed = auto", "drawindexed = 3, 0, 0"),
+            input.replace("this=ResourceJaneBodyANormalMap.1", "this=ResourceJaneBodyANormalMap.0"),
+            input.replacen("if $swapvar == 0", "if $swapvar == 2", 1),
+        ] {
+            let mut data = bad.as_bytes().to_vec();
+            apply(&path, &mut data, &mut Report::default());
+            assert_eq!(data, bad.as_bytes());
+        }
+        let mut data = input.as_bytes().to_vec();
+        apply(&path, &mut data, &mut Report::default());
+        let fixed = std::str::from_utf8(&data)?;
+        for i in [0, 1] {
+            assert!(fixed.contains(&format!(
+                "ib=ResourceJaneBodyAIB.{i}\nResource\\ZZMI\\NormalMap = ref resourcejanebodyanormalmap.{i}\nrun = CommandList\\ZZMI\\SetTextures\ndrawindexed = auto"
+            )));
+        }
+        let before = data.clone();
+        apply(&path, &mut data, &mut Report::default());
+        assert_eq!(before, data);
+        Ok(())
+    }
+
     #[test]
     fn all_context_rules_apply_once() -> Result<()> {
         let (_dir, path) = fixture()?;

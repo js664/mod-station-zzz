@@ -349,7 +349,7 @@ fn validate(m: &Manifest, zip_len: usize) -> Result<()> {
         total = total.checked_add(local).context("Package size overflow")?;
         if let Some(cover) = &member.cover {
             ensure!(
-                matches!(cover.path.as_str(), "jpg" | "png" | "webp")
+                matches!(cover.path.as_str(), "jpg" | "png" | "webp" | "gif")
                     && cover.valid_digest()
                     && (1..=32 * 1024 * 1024).contains(&cover.size),
                 "Unsupported custom cover"
@@ -580,12 +580,13 @@ fn write_package(
             "Unsupported folder name · {folder}"
         );
         let source = source_of(&dir);
-        let download = if mode == Mode::Transfer {
+        let meta = updates::metadata(&dir);
+        // A texture add-on's upstream ZIP omits the parent mesh and INI.
+        let download = if mode == Mode::Transfer && meta["textureBase"].is_null() {
             source.as_ref().and_then(|s| exact(catalog, s)).cloned()
         } else {
             None
         };
-        let meta = updates::metadata(&dir);
         let title = settings
             .names
             .get(&key)
@@ -972,6 +973,7 @@ fn review(
                     restore: Some(i),
                     retried: false,
                     skipped: String::new(),
+                    texture_base: None,
                     agent: member.agent.clone(),
                     file,
                     replace: None,

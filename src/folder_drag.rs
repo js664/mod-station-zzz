@@ -66,6 +66,9 @@ fn keys<'a>(
 }
 
 fn add(folder: &mut Folder, entries: BTreeSet<String>) -> usize {
+    if folder.kind == Kind::Characters {
+        return folder.add_characters(&entries);
+    }
     let before = folder.members.len();
     folder.members.extend(entries);
     folder.members.len() - before

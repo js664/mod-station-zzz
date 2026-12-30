@@ -313,7 +313,7 @@ impl Ui {
             .child(svg().path("shirt").size(px(23.)).text_color(rgb(DIM)))
             .when_some(item.cover.clone(), |d, cover| {
                 d.child(
-                    img(cover)
+                    crate::covers::artwork(cover)
                         .absolute()
                         .inset_0()
                         .size_full()

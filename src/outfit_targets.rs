@@ -284,6 +284,7 @@ fn generated_name(name: &str) -> Option<&str> {
 }
 #[derive(Default)]
 struct Output {
+    alpha_passes: usize,
     integrated_neck: bool,
     stock_passes: usize,
     off: HashSet<usize>,
@@ -330,6 +331,8 @@ impl Output {
     }
 }
 
+const MAX_VERTICES: usize = 500_000;
+
 fn stream(m: &Model<'_>, key: &str, width: usize) -> Result<Vec<u8>> {
     let s = m.get(key).context("Missing vertex stream")?;
     ensure!(
@@ -341,7 +344,7 @@ fn stream(m: &Model<'_>, key: &str, width: usize) -> Result<Vec<u8>> {
     let file = legacy::asset(m.dir, s, ".buf").context("Missing local vertex data")?;
     let len = file.metadata()?.len();
     ensure!(
-        (3..=250_000).contains(&(len / width as u64)) && len % width as u64 == 0,
+        (3..=MAX_VERTICES as u64).contains(&(len / width as u64)) && len % width as u64 == 0,
         "Invalid stream length"
     );
     Ok(fs::read(file)?)
@@ -392,6 +395,7 @@ fn uv_row(src: &[u8], from: &str, to: &str, out: &mut Vec<u8>) -> Result<()> {
 }
 #[derive(Default)]
 struct Destination {
+    pre_active: bool,
     pos: Vec<u8>,
     blend: Vec<u8>,
     tex: Vec<u8>,
@@ -404,7 +408,57 @@ struct Split<'a> {
     ib: Vec<u8>,
     prefix: Vec<usize>,
 }
+// Some exporters leave individual duplicated vertices unweighted. Only use
+// a full 40-byte match (including normals/tangents) with agreeing donors.
+fn restore_duplicate_weights(pos: &[u8], blend: &mut [u8]) -> bool {
+    let mut donors: HashMap<&[u8], Option<&[u8]>> = HashMap::new();
+    for (p, b) in pos.chunks_exact(40).zip(blend.chunks_exact(32)) {
+        if b[..16] == [0; 16] {
+            donors.insert(p, None);
+        }
+    }
+    if donors.is_empty() {
+        return false;
+    }
+    let mut ambiguous = HashSet::new();
+    for (p, b) in pos.chunks_exact(40).zip(blend.chunks_exact(32)) {
+        if b[..16] == [0; 16] {
+            continue;
+        }
+        if let Some(slot) = donors.get_mut(p) {
+            let other = slot.get_or_insert(b);
+            if b[16..] != other[16..]
+                || (0..16).step_by(4).any(|i| {
+                    let weight = |r: &[u8]| f32::from_le_bytes(r[i..i + 4].try_into().unwrap());
+                    (weight(b) - weight(other)).abs() > 0.00001
+                })
+            {
+                ambiguous.insert(p);
+            }
+        }
+    }
+    let copies = donors
+        .into_iter()
+        .filter_map(|(p, b)| {
+            let row: [u8; 32] = b?.try_into().ok()?;
+            (!ambiguous.contains(p)).then_some((p, row))
+        })
+        .collect::<HashMap<_, _>>();
+    for (p, b) in pos.chunks_exact(40).zip(blend.chunks_exact_mut(32)) {
+        if b[..16] == [0; 16]
+            && let Some(src) = copies.get(p)
+        {
+            b.copy_from_slice(src);
+        }
+    }
+    !copies.is_empty()
+}
+
 fn map_skin(rule: &Mapping, b: &[u8]) -> Option<([u8; 32], bool)> {
+    map_skin_split(rule, b, &[])
+}
+
+fn map_skin_split(rule: &Mapping, b: &[u8], siblings: &[&Mapping]) -> Option<([u8; 32], bool)> {
     let mut mapped = [0u8; 32];
     mapped[..16].copy_from_slice(&b[..16]);
     let mut estimated = !rule.cost.is_empty();
@@ -432,7 +486,12 @@ fn map_skin(rule: &Mapping, b: &[u8]) -> Option<([u8; 32], bool)> {
         let Some(id) = rule.joints.get(old as usize).copied().flatten() else {
             // Some exporters retain small helper influences beyond the last
             // reference slot. Merge only trace mass into the dominant parent.
-            if rule.cost.is_empty() || old > 511 {
+            if old > 511
+                || rule.cost.is_empty()
+                    && !siblings
+                        .iter()
+                        .any(|r| r.joints.get(old as usize).is_some_and(Option::is_some))
+            {
                 return None;
             }
             residual += w;
@@ -449,7 +508,11 @@ fn map_skin(rule: &Mapping, b: &[u8]) -> Option<([u8; 32], bool)> {
         mapped[j..j + 4].copy_from_slice(&id.to_le_bytes());
     }
     if residual > 0. {
-        if residual > 0.05 || strongest.0 + residual > 1.00001 {
+        // At a split seam tolerate at most 0.2% weight from a known sibling
+        // palette, and only after every exact destination has failed.
+        estimated = true;
+        let tolerance = if rule.cost.is_empty() { 0.002 } else { 0.05 };
+        if residual > tolerance || strongest.0 + residual > 1.00001 {
             return None;
         }
         mapped[strongest.1..strongest.1 + 4]
@@ -508,7 +571,60 @@ fn range(raw: &str, prefix: &[usize]) -> Result<(usize, usize)> {
     let base = prefix[start / 3];
     Ok(((prefix[(start + len) / 3] - base) * 3, base * 3))
 }
-fn commands(m: &Model<'_>, part: &Part<'_>, prefix: &[usize], offset: usize) -> Result<String> {
+// A transparency pass inherits the active IB. A split or merged destination
+// needs its own ranges, including the offset of any preceding component.
+fn alpha_pass(lines: &[String], prefix: &[usize], offset: usize) -> Result<Option<String>> {
+    let mut result = String::new();
+    let mut depth = 0usize;
+    let mut drawn = false;
+    let mut blend = false;
+    for line in lines {
+        if line.starts_with("if ") {
+            depth += 1;
+        } else if line == "endif" {
+            depth = depth
+                .checked_sub(1)
+                .context("Unbalanced transparency pass")?;
+        } else if line.starts_with("elif ") || line == "else" || line.starts_with("else if ") {
+            ensure!(depth > 0, "Unbalanced transparency pass");
+        } else {
+            let (key, value) = line
+                .split_once('=')
+                .context("Unknown transparency command")?;
+            match key.trim() {
+                "blend"
+                    if !blend
+                        && depth == 0
+                        && value
+                            .split_whitespace()
+                            .eq(["add", "src_alpha", "inv_src_alpha"]) =>
+                {
+                    blend = true
+                }
+                "drawindexed" if blend => {
+                    let (len, first) = range(value.trim(), prefix)?;
+                    if len > 0 {
+                        drawn = true;
+                        writeln!(result, "drawindexed = {len}, {}, 0", offset + first)?;
+                    }
+                    continue;
+                }
+                _ => bail!("This shader needs a separate draw mapping"),
+            }
+        }
+        writeln!(result, "{line}")?;
+    }
+    ensure!(blend && depth == 0, "Incomplete transparency pass");
+    Ok(drawn.then_some(result))
+}
+
+fn commands(
+    m: &Model<'_>,
+    part: &Part<'_>,
+    prefix: &[usize],
+    offset: usize,
+    out: &mut Output,
+) -> Result<String> {
     ensure!(
         part.body.start == part.hook.start && one_value(part.body, "ib").is_some(),
         "Unsupported index controller"
@@ -554,8 +670,23 @@ fn commands(m: &Model<'_>, part: &Part<'_>, prefix: &[usize], offset: usize) -> 
                 let (len, first) = range(v, prefix)?;
                 if len > 0 {
                     drawn = true;
+                    writeln!(text, "drawindexed = {len}, {}, 0", offset + first)?;
                 }
-                writeln!(text, "drawindexed = {len}, {}, 0", offset + first)?;
+            }
+            "run" if bound && v.starts_with("customshader") => {
+                let shader = m.get(v).context("Missing outfit shader")?;
+                let lines = m.lines(shader).context("Ambiguous outfit shader")?;
+                if let Some(pass) = alpha_pass(&lines, prefix, offset)? {
+                    out.alpha_passes += 1;
+                    let name = format!("CustomShaderMSFitAlpha{}", out.alpha_passes);
+                    ensure!(
+                        out.text.len() + pass.len() < 8 * 1024 * 1024,
+                        "Too many shader passes"
+                    );
+                    writeln!(out.text, "\n[{name}]\n{pass}")?;
+                    writeln!(text, "run = {name}")?;
+                    drawn = true;
+                }
             }
             "run" if v == r"commandlist\zzmi\settextures" || v == "commandlistskintexture" => {
                 writeln!(text, "{line}")?
@@ -590,8 +721,16 @@ fn convert_part(
             && !skin.has("match_first_index"),
         "Custom skinning controller"
     );
+    let mut pre_active = false;
     for l in m.lines(skin).context("Unsupported skin script")? {
         let compact = l.replace([' ', '\t'], "");
+        if compact == "pre$active=1"
+            && l.starts_with("pre")
+            && l[3..].starts_with(char::is_whitespace)
+        {
+            pre_active = true;
+            continue;
+        }
         ensure!(
             compact == "endif"
                 || p.label == "SigridSummer Body"
@@ -619,7 +758,7 @@ fn convert_part(
     let fmt = revision.map_or(fmt, |r| r.from);
     let stride = migrate::width(fmt);
     ensure!(
-        matches!(bstride, 4 | 16 | 32) && n <= 250000,
+        matches!(bstride, 4 | 16 | 32) && n <= MAX_VERTICES,
         "Unsupported skin format"
     );
     let mut pos = stream(m, skin.value("vb0"), 40)?;
@@ -682,6 +821,7 @@ fn convert_part(
         pos.len() == n * 40 && blend.len() == n * 32 && uv.len() == n * stride,
         "The vertex counts do not match this outfit"
     );
+    out.approximate |= restore_duplicate_weights(&pos, &mut blend);
     let draws = m
         .resolve_draws(p, true)
         .with_context(||{
@@ -845,57 +985,65 @@ fn convert_part(
             } else {
                 None
             };
-            let mut placed = false;
-            for (route_id, r) in routes.iter_mut().enumerate() {
-                if !placed && best.is_none_or(|id| id == route_id) {
-                    let mapped = ids.map(|j| map_skin(r.rule, &blend[32 * j..32 * j + 32]));
-                    if mapped.iter().all(Option::is_some) {
-                        let dst = outputs.entry(r.rule.target.clone()).or_default();
-                        let target = profile(&r.rule.target).context("Unknown target model")?;
-                        let (b, to) = target.layout().context("Missing target layout")?;
-                        ensure!(matches!(b, 4 | 16 | 32), "Unsupported target skin");
-                        for (i, j) in ids.into_iter().enumerate() {
-                            let idx = if let Some(idx) = r.lookup[j] {
-                                idx
-                            } else {
-                                let (row, approx) = mapped[i].unwrap();
-                                out.approximate |= approx;
-                                let idx = (dst.pos.len() / 40) as u32;
-                                ensure!(idx < 500000, "Combined mesh too large");
-                                dst.pos.extend_from_slice(&pos[40 * j..40 * j + 40]);
-                                match b {
-                                    4 => {
-                                        let (joint, reduced) = rigid_joint(&row);
-                                        out.approximate |= reduced;
-                                        dst.blend.extend_from_slice(&joint.to_le_bytes());
-                                    }
-                                    16 => {
-                                        ensure!(
-                                            row[8..16] == [0; 8],
-                                            "The target accepts only two joint influences"
-                                        );
-                                        dst.blend.extend_from_slice(&row[..8]);
-                                        dst.blend.extend_from_slice(&row[16..24]);
-                                    }
-                                    _ => dst.blend.extend(row),
-                                }
-                                uv_row(
-                                    &uv[stride * j..stride * j + stride],
-                                    fmt,
-                                    to,
-                                    &mut dst.tex,
-                                )?;
-                                r.lookup[j] = Some(idx);
-                                idx
-                            };
-                            r.ib.extend(idx.to_le_bytes());
+            let choose = |fallback: bool| {
+                rules.iter().enumerate().find_map(|(id, rule)| {
+                    if best.is_some_and(|choice| choice != id) {
+                        return None;
+                    }
+                    let mapped = ids.map(|j| {
+                        let row = &blend[32 * j..32 * j + 32];
+                        if fallback {
+                            map_skin_split(rule, row, rules)
+                        } else {
+                            map_skin(rule, row)
                         }
-                        placed = true;
+                    });
+                    mapped.iter().all(Option::is_some).then_some((id, mapped))
+                })
+            };
+            let (selected, mapped) = choose(false)
+                .or_else(|| if rules.len() > 1 { choose(true) } else { None })
+                .with_context(|| format!("{} has joints outside the target skeleton", p.label))?;
+            for (route_id, r) in routes.iter_mut().enumerate() {
+                if route_id == selected {
+                    let dst = outputs.entry(r.rule.target.clone()).or_default();
+                    let target = profile(&r.rule.target).context("Unknown target model")?;
+                    let (b, to) = target.layout().context("Missing target layout")?;
+                    ensure!(matches!(b, 4 | 16 | 32), "Unsupported target skin");
+                    for (i, j) in ids.into_iter().enumerate() {
+                        let idx = if let Some(idx) = r.lookup[j] {
+                            idx
+                        } else {
+                            let (row, approx) = mapped[i].unwrap();
+                            out.approximate |= approx;
+                            let idx = (dst.pos.len() / 40) as u32;
+                            ensure!((idx as usize) < MAX_VERTICES, "Combined mesh too large");
+                            dst.pos.extend_from_slice(&pos[40 * j..40 * j + 40]);
+                            match b {
+                                4 => {
+                                    let (joint, reduced) = rigid_joint(&row);
+                                    out.approximate |= reduced;
+                                    dst.blend.extend_from_slice(&joint.to_le_bytes());
+                                }
+                                16 => {
+                                    ensure!(
+                                        row[8..16] == [0; 8],
+                                        "The target accepts only two joint influences"
+                                    );
+                                    dst.blend.extend_from_slice(&row[..8]);
+                                    dst.blend.extend_from_slice(&row[16..24]);
+                                }
+                                _ => dst.blend.extend(row),
+                            }
+                            uv_row(&uv[stride * j..stride * j + stride], fmt, to, &mut dst.tex)?;
+                            r.lookup[j] = Some(idx);
+                            idx
+                        };
+                        r.ib.extend(idx.to_le_bytes());
                     }
                 }
                 r.prefix.push(r.ib.len() / 12);
             }
-            ensure!(placed, "{} has joints outside the target skeleton", p.label);
             out.triangles += 1;
         }
         for r in &mut routes {
@@ -905,7 +1053,8 @@ fn convert_part(
             // Multiple parts can share a destination. Bind one index buffer and
             // rebase every conditional range to its own slice.
             let dst = outputs.get_mut(&r.rule.target).unwrap();
-            let commands = commands(m, &part, &r.prefix, dst.indices.len() / 4)?;
+            dst.pre_active |= pre_active;
+            let commands = commands(m, &part, &r.prefix, dst.indices.len() / 4, out)?;
             dst.draws.push_str(&commands);
             dst.indices.append(&mut r.ib);
         }
@@ -1088,6 +1237,79 @@ fn render(m: &Model<'_>, src: &str, target: &str) -> Result<Output> {
     );
     output.off = rebound;
     Ok(output)
+}
+
+// Some exporters leave dangling IB assignments on texture-only face/hair
+// selectors. Reuse game geometry only when both outfits have the same IB
+// and part range, and the script contains no actual mesh replacement.
+fn shared_selector(m: &Model<'_>, s: &Section, src: &str, target: &str) -> Option<String> {
+    let source = PROFILES.iter().find(|p| {
+        family(&p.label) == src
+            && p.ib == s.value("hash")
+            && (p.label.ends_with(" Hair") || p.label.ends_with(" Face"))
+            && m.part_matches(p, s).is_some()
+    })?;
+    let tag = source.label.split_once(' ')?.1;
+    let dest = profile(&format!("{target} {tag}"))?;
+    if source.ib != dest.ib
+        || source.parts != dest.parts
+        || [source, dest].iter().any(|p| {
+            [p.blend, p.uv, p.output, p.position]
+                .iter()
+                .any(|h| m.by_hash.contains_key(h))
+        })
+        || s.value("run") != r"commandlist\zzmi\settextures"
+        || s.one("run").is_none()
+    {
+        return None;
+    }
+    let mut result = String::new();
+    let mut depth = 0usize;
+    let mut texture = false;
+    let lines = m.lines(s)?;
+    for (i, line) in lines.iter().enumerate() {
+        if line.starts_with("if ") {
+            depth += 1;
+        } else if line == "endif" {
+            if depth == 0 && i > 0 && i + 1 == lines.len() && lines[i - 1].starts_with("run") {
+                continue;
+            }
+            depth = depth.checked_sub(1)?;
+        } else if line.starts_with("elif ") || line == "else" || line.starts_with("else if ") {
+            if depth == 0 {
+                return None;
+            }
+        } else {
+            let (k, v) = line.split_once('=')?;
+            let v = v.trim();
+            match k.trim() {
+                "hash" | "match_first_index" | "match_index_count" | "run" if depth == 0 => (),
+                "ib" if depth == 0
+                    && s.one("ib").is_some()
+                    && v.starts_with("resource")
+                    && !v.contains('\\')
+                    && !m.by_name.contains_key(v) =>
+                {
+                    continue;
+                }
+                r"resource\zzmi\diffuse"
+                | r"resource\zzmi\normalmap"
+                | r"resource\zzmi\lightmap"
+                | r"resource\zzmi\materialmap"
+                | r"resource\zzmi\glowmap" => {
+                    let resource = v.strip_prefix("ref ")?.trim();
+                    if !resource.starts_with("resource") {
+                        return None;
+                    }
+                    m.get(resource)?.one("filename")?;
+                    texture = true;
+                }
+                _ => return None,
+            }
+        }
+        writeln!(result, "{line}").ok()?;
+    }
+    (depth == 0 && texture).then_some(result)
 }
 
 fn render_model(m: &Model<'_>, src: &str, target: &str) -> Result<Output> {
@@ -1298,6 +1520,15 @@ fn render_model(m: &Model<'_>, src: &str, target: &str) -> Result<Output> {
             continue;
         }
         let h = s.value("hash");
+        if let Some(selector) = shared_selector(m, s, src, target) {
+            out.off.insert(s.start);
+            writeln!(
+                out.text,
+                "\n[TextureOverrideMSFitSelector{}]\n{selector}",
+                s.start
+            )?;
+            continue;
+        }
         for p in PROFILES.iter().filter(|p| {
             [src, target].contains(&family(&p.label))
                 && !p.label.ends_with(" Face")
@@ -1317,7 +1548,13 @@ fn render_model(m: &Model<'_>, src: &str, target: &str) -> Result<Output> {
                 )
                 && !m.by_hash.contains_key(p.uv)
                 && !m.by_hash.contains_key(p.output)
-                && m.by_hash.contains_key(p.blend)
+                && (m.by_hash.contains_key(p.blend)
+                    || body
+                        && h == p.ib
+                        && s.has("ib")
+                        && m.part_matches(p, s).is_some()
+                        && s.has("drawindexed")
+                        && m.plain(s).is_some())
                 && m.by_hash.contains_key(p.ib)
                 && !PROFILES.iter().any(|q| {
                     family(&q.label) == target && [q.blend, q.uv, q.output, q.ib].contains(&h)
@@ -1397,6 +1634,11 @@ fn render_model(m: &Model<'_>, src: &str, target: &str) -> Result<Output> {
                     "buf",
                 );
             }
+            let active = if d.pre_active {
+                "\n    pre $active = 1"
+            } else {
+                ""
+            };
             writeln!(
                 out.text,
                 r"
@@ -1411,7 +1653,7 @@ if DRAW_TYPE == 2 || DRAW_TYPE == 4
     endif
 elif DRAW_TYPE == 1
     vb0 = ResourceMSFit{tag}Position
-    draw = {n}, 0
+    draw = {n}, 0{active}
 endif
 
 [TextureOverrideMSFit{tag}Texcoord]
@@ -1779,6 +2021,119 @@ pub(crate) fn commit(root: &Path, expected: &Choice, target: &str, check: &Revie
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn alpha_draws_follow_the_destination_indices() -> Result<()> {
+        let lines = "blend = add src_alpha inv_src_alpha\nif $body == 0\ndrawindexed = 6, 3, 0\nelse\ndrawindexed = 3, 0, 0\nendif"
+            .lines().map(str::to_string).collect::<Vec<_>>();
+        let output = alpha_pass(&lines, &[0, 1, 1, 2], 12)?.unwrap();
+        assert!(output.contains(
+            "if $body == 0\ndrawindexed = 3, 15, 0\nelse\ndrawindexed = 3, 12, 0\nendif"
+        ));
+        assert!(alpha_pass(&lines, &[0, 0, 0, 0], 0)?.is_none());
+        assert!(alpha_pass(&lines, &[0, 1], 0).is_err());
+        assert!(alpha_pass(&lines[..5], &[0, 1, 2, 3], 0).is_err());
+        for command in [
+            "ib = resourceother",
+            "run = customshader2",
+            "drawindexed = 3, 0, 1",
+        ] {
+            let mut custom = lines.clone();
+            custom[2] = command.to_owned();
+            assert!(alpha_pass(&custom, &[0, 1, 2, 3], 0).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn duplicate_vertices_require_agreeing_donors() {
+        let pos = [0; 120];
+        let mut blend = [0; 96];
+        for i in [0, 32] {
+            blend[i..i + 4].copy_from_slice(&1f32.to_le_bytes());
+        }
+        blend[16] = 3;
+        assert!(!restore_duplicate_weights(&pos, &mut blend));
+        assert_eq!(&blend[64..], &[0; 32]);
+        blend[48] = 3;
+        assert!(restore_duplicate_weights(&pos, &mut blend));
+        assert_eq!(&blend[64..], &blend[..32]);
+    }
+
+    #[test]
+    fn seam_weights_require_a_known_sibling_and_trace_weight() {
+        let body = TABLE
+            .iter()
+            .find(|r| r.source == "BelleBrilliance Body" && r.target == "Belle Body")
+            .unwrap();
+        let legs = TABLE
+            .iter()
+            .find(|r| r.source == body.source && r.target == "Belle Legs")
+            .unwrap();
+        let mut row = [0; 32];
+        row[..4].copy_from_slice(&0.999f32.to_le_bytes());
+        row[4..8].copy_from_slice(&0.001f32.to_le_bytes());
+        row[16] = 12;
+        row[20] = 136;
+        assert!(map_skin(body, &row).is_none());
+        let (mapped, approx) = map_skin_split(body, &row, &[legs]).unwrap();
+        assert!(approx);
+        assert_eq!(mapped[..4], 1f32.to_le_bytes());
+        row[20] = 210;
+        assert!(map_skin_split(body, &row, &[legs]).is_none());
+        row[20] = 136;
+        row[..4].copy_from_slice(&0.99f32.to_le_bytes());
+        row[4..8].copy_from_slice(&0.01f32.to_le_bytes());
+        assert!(map_skin_split(body, &row, &[legs]).is_none());
+    }
+
+    #[test]
+    fn shared_hair_accepts_only_stock_geometry() {
+        let data = r"[TextureOverrideHair]
+hash=aa9ffb85
+match_first_index=0
+ib=ResourceMissing
+if $hair == 0
+Resource\ZZMI\Diffuse=ref ResourceColor
+endif
+run=CommandList\ZZMI\SetTextures
+endif
+[ResourceColor]
+filename=color.dds
+";
+        let selector = |text: &str| {
+            let all = sections(text.as_bytes());
+            let m = Model::new(Path::new("."), text.as_bytes(), &all, &[]);
+            shared_selector(&m, &all[0], "BelleBrilliance", "Belle")
+        };
+        let mapped = selector(data).unwrap();
+        assert!(!mapped.contains("ib="));
+        assert_eq!(mapped.matches("endif").count(), 1);
+        assert!(mapped.contains("if $hair == 0"));
+        for bad in [
+            "ib=null",
+            "ib=ResourceColor",
+            "handling=skip",
+            "drawindexed=auto",
+            "run=CustomShader1",
+        ] {
+            assert!(selector(&data.replace("ib=ResourceMissing", bad)).is_none());
+        }
+        assert!(selector(&data.replace("match_first_index=0", "match_first_index=4")).is_none());
+    }
+
+    #[test]
+    fn repeated_branches_still_validate_every_range() {
+        let mut data = String::from("[Draw]\n");
+        data.push_str(&"drawindexed=3,0,0\n".repeat(12));
+        let raw = [0, 0, 1, 0, 2, 0];
+        assert_eq!(
+            mesh::max_range(&raw, 2, &sections(data.as_bytes())[0]),
+            Some(2)
+        );
+        data.push_str("drawindexed=3,3,0\n");
+        assert!(mesh::max_range(&raw, 2, &sections(data.as_bytes())[0]).is_none());
+    }
+
     #[test]
     fn texture_pass_requires_a_matching_secondary_range_and_no_custom_draw() {
         let p = profile("WiseSummer Body").unwrap();

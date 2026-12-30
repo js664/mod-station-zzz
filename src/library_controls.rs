@@ -189,11 +189,20 @@ impl Ui {
         );
         let full = format!("{name} · {n} enabled out of {count}");
         let folder = self.folders.editor_from_folder;
+        let team = !editor && self.team_name().is_some();
+        let compact = team && self.layout_width() < 870.;
         row()
             .flex_none()
             .h(px(66.))
             .px_4()
             .gap_2()
+            .when(team, |d| {
+                let hint = format!("Back to {} · Esc", self.team_name().unwrap_or_default());
+                d.child(action("back-to-team","back",0xff6021)
+                    .w(px(35.)).px_0().flex_none()
+                    .tooltip(move |_, cx| cx.new(|_| polish::DetailTip(hint.clone())).into())
+                    .on_click(cx.listener(|s,_,_,cx| s.back_to_team(cx))))
+            })
             .when(editor, |d| {
                 d.child(
                     action("back-to-mods", "back", 0xff6021)
@@ -244,11 +253,17 @@ impl Ui {
                     )
                     .tooltip(move |_, cx| cx.new(|_| polish::DetailTip(full.clone())).into()),
             )
+            .when(team && !self.picks.active, |d| {
+                let Some((prev, next)) = self.adjacent_agents() else { return d };
+                d.when(prev != next, |d| d.child(self.quick_agent(prev, false, cx)))
+                    .child(self.quick_agent(next, true, cx))
+            })
             .child(
                 action("character-shop", "banana", 0xffde13)
                     .h(px(36.))
                     .flex_none()
-                    .child("GameBanana")
+                    .when(compact, |d| d.w(px(38.)).px_0())
+                    .when(!compact, |d| d.child("GameBanana"))
                     .tooltip(|_, cx| {
                         cx.new(|_| polish::Tip("Browse GameBanana for this character"))
                             .into()
@@ -348,25 +363,26 @@ impl Ui {
                     menu_action(
                         "remove",
                         "trash",
-                        if self.tools.settings.skip_delete_confirmation {
+                        if m.enabled {
+                            "Disable & review deletion"
+                        } else if self.tools.settings.skip_delete_confirmation {
                             "Delete"
                         } else {
                             "Delete…"
                         },
                         0xff5348,
                     )
-                    .child(
-                        text(if m.enabled { "DISABLE FIRST" } else { "PERMANENT" }, 10., 0xff9386)
+                    .when(!m.enabled, |d| d.child(
+                        text("PERMANENT", 10., 0xff9386)
                             .font_weight(FontWeight::BLACK)
                             .font_family("Segoe UI")
                             .not_italic(),
-                    )
-                    .when(m.enabled, |d| d.opacity(0.55).cursor_default())
-                    .when(!m.enabled, |d| d.on_click(cx.listener(move |s, _, _, cx| {
+                    ))
+                    .on_click(cx.listener(move |s, _, _, cx| {
                         s.library_flyout = None;
                         s.review_delete_one(i, cx);
                         cx.notify()
-                    }))),
+                    })),
                 );
         } else {
             menu = menu

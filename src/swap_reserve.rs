@@ -239,6 +239,18 @@ impl Plan {
     }
     fn add_config(&mut self, ini: &Path, mod_dir: &Path, bytes: &[u8]) {
         let all = sections(bytes);
+        for (hash, count) in draws::preflight::capacities(ini.parent().unwrap(), bytes, &all) {
+            self.entries
+                .entry(hash.to_owned())
+                .or_default()
+                .insert(Size {
+                    count,
+                    stride: 40,
+                    uav: None,
+                });
+            self.checked += 1;
+            self.outfits.insert(crate::collection::key(mod_dir));
+        }
         let mut index = None;
         for s in all
             .iter()

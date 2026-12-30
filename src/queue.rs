@@ -8,6 +8,8 @@ use std::path::Path;
 
 #[derive(Default)]
 pub(super) struct Downloads {
+    pub(super) failures: VecDeque<(Job, String)>,
+    pub texture_picker: Option<(u64, Vec<(String, String)>)>,
     pub instance: Option<instance::Instance>,
     pub handoff: bool,
     polling: bool,
@@ -304,6 +306,13 @@ impl Ui {
         self.waiting = state.jobs;
         self.recent = state.recent;
         self.recent.truncate(20);
+        // Only the queue owner may clear leftovers from interrupted installs.
+        // Never discard an archive needed by a pending or paused job.
+        for (job, outcome) in &self.recent {
+            if !self.waiting.iter().any(|other| other.same_archive(&job.file)) {
+                download::release(&job.file, matches!(outcome, Outcome::Failed(_)));
+            }
+        }
         self.downloads.first_bytes = self.waiting.front().map_or(0, |j| download::saved(&j.file));
         Ok(())
     }
@@ -631,14 +640,229 @@ impl Ui {
     }
 }
 
+
+fn suggestion(message: &str) -> &'static str {
+    let msg = message.to_lowercase();
+    if msg.starts_with(store::textures::NEEDS_BASE.to_lowercase().as_str()) || msg.contains("no enabled zzmi") {
+        "This is probably an add-on. Retry to find the required outfit, or select the original outfit as a base. The new copy stays disabled."
+    } else if msg.contains("no longer available") || msg.contains("404") {
+        "The host is missing this file. Open Other files and choose another version from the creator. Check the variant before installing."
+    } else if msg.contains("checksum") || msg.contains("size mismatch") || msg.contains("corrupt") {
+        "Retry to download a fresh copy. If the file still fails verification, choose another archive from the creator."
+    } else if msg.contains("rate limit") || msg.contains("429") {
+        "Wait a few minutes before retrying. GameBanana is limiting downloads."
+    } else if msg.contains("timeout") || msg.contains("timed out") || msg.contains("stall") || msg.contains("connect") || msg.contains("interrupted") || msg.contains("reach gamebanana") {
+        "Check your connection and retry. Mod Station resumes verified partial downloads when possible."
+    } else if msg.contains("already installed") || msg.contains("already exists") {
+        "Check the character library for the existing outfit, including disabled copies. Use Updates to replace an older version."
+    } else if msg.contains("access is denied") || msg.contains("being used") || msg.contains("os error 32") {
+        "Close programs using the outfit and check that the Mods folder is writable. Then retry."
+    } else if msg.contains("space") || msg.contains("os error 112") {
+        "Free space on the Windows and Mods drives for both the download and the unpacked outfit, then retry."
+    } else if msg.contains("archive tools") || msg.contains("start 7-zip") {
+        "Reinstall Mod Station to restore the bundled 7-Zip extractor, then retry."
+    } else if msg.contains("unsafe") || msg.contains("executable") || msg.contains("link") || msg.contains("disguised") {
+        "Choose a clean release from the creator. Mod Station skips optional tools and blocks unsafe paths."
+    } else if msg.contains("settings") {
+        "Check saved mod settings and the destination folder before retrying."
+    } else {
+        "Retry, or check the creator’s other files for a complete ZZMI archive and any required add-ons."
+    }
+}
+
+impl Ui {
+    pub(super) fn failure_dialog(&self, cx: &mut Context<Self>) -> Div {
+        let Some((job, message)) = self.downloads.failures.front() else { return div() };
+        let choose = message.starts_with(store::textures::NEEDS_BASE);
+        let missing = message.contains("no longer available");
+        let importing = job.restore.is_some();
+        let pending = self.downloads.failures.len();
+        let action_name = if importing { "Close" } else if choose { "Choose base" } else if missing { "Other files" } else { "Retry" };
+        preferences::modal().child(
+            preferences::panel(490.)
+                .child(row().gap_2().child(skin::slashes(0xff8159))
+                    .child(text(if choose { "Base outfit required" } else { "Download failed" }, 23., WHITE).flex_1())
+                    .when(pending > 1, |d| d.child(text(format!("{pending} issues"), 13., DIM))))
+                .child(col().id("download-failure-text").max_h(px(235.)).overflow_y_scroll().gap_2()
+                    .child(text(job.listing.name.clone(), 17., WHITE).whitespace_normal().flex_none())
+                    .child(text(job.file.name.clone(), 13., DIM).whitespace_normal().flex_none())
+                    .child(text(message.clone(), 15., 0xffae90).whitespace_normal().flex_none())
+                    .child(text("What to try", 15., accent()).flex_none())
+                    .child(text(suggestion(message), 14., WHITE).whitespace_normal().flex_none()))
+                .child(row().gap_2()
+                    .when(!importing, |d| d.child(btn("download-dismiss")
+                        .child(if pending > 1 { "Next" } else { "Dismiss" })
+                        .on_click(cx.listener(|s,_,_,cx| { s.downloads.failures.pop_front(); cx.notify(); }))))
+                    .when(!importing && !missing && !choose, |d| d.child(btn("download-alternates")
+                        .child("Other files").on_click(cx.listener(|s,_,_,cx| {
+                            if let Some((job, _)) = s.downloads.failures.pop_front() {
+                                s.download_alternatives(job, cx);
+                            }
+                        }))))
+                    .child(control("download-resolve", Face::Accent).flex_1().h(px(38.))
+                        .child(action_name).on_click(cx.listener(move |s,_,_,cx| {
+                            let Some((job, _)) = s.downloads.failures.pop_front() else {return};
+                            if !importing {
+                                if missing { s.download_alternatives(job, cx); }
+                                else if choose { s.choose_texture_base(&job, cx); }
+                                else { s.enqueue(job, cx); }
+                            }
+                            cx.notify();
+                        }))))
+        )
+    }
+
+    pub(super) fn choose_texture_base(&mut self, job: &Job, cx: &mut Context<Self>) {
+        let options = store::textures::bases(&root().join(&job.agent));
+        self.open_downloads(cx);
+        self.alerts.finished = None;
+        self.downloads.texture_picker = Some((job.file.id, options));
+        cx.notify();
+    }
+
+    pub(super) fn download_alternatives(&mut self, job: Job, cx: &mut Context<Self>) {
+        let Some(index) = self.agents.iter().position(|a| a.name.eq_ignore_ascii_case(other::route(&job.agent))) else {
+            self.say("Character folder unavailable", true);
+            return;
+        };
+        self.select(index, cx);
+        self.shop = true;
+        self.results.push(job.listing);
+        self.details(0, cx);
+    }
+}
+
+impl Ui {
+    pub(super) fn texture_choices(
+        &self,
+        job: &Job,
+        choices: &[(String, String)],
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let listing = job.listing.id;
+        let mut list = col()
+            .id("texture-base-list")
+            .min_h_0()
+            .flex_1()
+            .gap_2()
+            .overflow_y_scroll();
+        for (i, (key, label)) in choices.iter().enumerate() {
+            let key = key.clone();
+            let id = job.file.id;
+            list = list.child(
+                btn(("texture-base", i))
+                    .w_full()
+                    .h(px(42.))
+                    .px_3()
+                    .flex_none()
+                    .gap_2()
+                    .justify_between()
+                    .child(text(label.clone(), 14., WHITE).min_w_0().truncate())
+                    .child(text("Use copy", 13., accent()).flex_none())
+                    .on_click(cx.listener(move |s, _, _, cx| {
+                        s.downloads.texture_picker = None;
+                        if let Some((mut job, _)) =
+                            s.recent.iter().find(|(j, _)| j.file.id == id).cloned()
+                        {
+                            job.texture_base = Some(key.clone());
+                            s.enqueue(job, cx);
+                        }
+                        cx.notify()
+                    })),
+            );
+        }
+        col()
+            .flex_1()
+            .min_h_0()
+            .px_4()
+            .pb_3()
+            .gap_2()
+            .child(
+                row()
+                    .gap_2()
+                    .child(skin::slashes(accent()))
+                    .child(text("Choose base outfit", 19., WHITE).flex_1())
+                    .child(
+                        btn("base-back")
+                            .child("Back to queue")
+                            .on_click(cx.listener(|s, _, _, cx| {
+                                s.downloads.texture_picker = None;
+                                cx.notify()
+                            })),
+                    ),
+            )
+            .child(
+                text(
+                    fitted_label(
+                        cx,
+                        &format!("{}  ·  {}", job.agent, job.file.name),
+                        self.width - self.rail() - 54.,
+                        13.,
+                        FontWeight::NORMAL,
+                        false,
+                    ),
+                    13.,
+                    accent(),
+                )
+                .flex_none(),
+            )
+            .child(
+                text(
+                    "Choose the original outfit. Your textures go on a separate disabled copy.",
+                    13.,
+                    WHITE,
+                )
+                .whitespace_normal(),
+            )
+            .child(
+                row()
+                    .gap_2()
+                    .flex_none()
+                    .child(
+                        action("base-help", "banana", 0xffde13)
+                            .child("Creator instructions")
+                            .on_click(move |_, _, cx| {
+                                cx.open_url(&format!("https://gamebanana.com/mods/{listing}"))
+                            }),
+                    )
+                    .child(
+                        text(
+                            "Missing the base? Install it first, then return here.",
+                            12.,
+                            DIM,
+                        )
+                        .whitespace_normal()
+                        .flex_1(),
+                    ),
+            )
+            .when(choices.is_empty(), |d| {
+                d.child(text("No installed outfits for this character.", 14., DIM))
+            })
+            .child(list)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{FileChoice, Job, Listing, Outcome, Result, Snapshot, VecDeque, overlaps, updates};
+    #[test]
+    fn download_suggestions_are_specific() {
+        for (message, hint) in [
+            ("This file is no longer available on GameBanana", "Other files"),
+            ("Texture pack · Base required", "base"),
+            ("Checksum mismatch", "fresh copy"),
+            ("GameBanana timed out", "connection"),
+            ("Not enough disk space", "Free space"),
+        ] {
+            assert!(super::suggestion(message).contains(hint));
+        }
+    }
     fn job(id: u64) -> Job {
         Job {
             restore: None,
             retried: false,
             skipped: String::new(),
+            texture_base: None,
             replace: None,
             agent: "Anby Demara".into(),
             listing: Listing {

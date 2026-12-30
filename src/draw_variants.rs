@@ -12,6 +12,8 @@ mod guarded;
 mod inline;
 #[path = "draw_merged_late.rs"]
 mod late;
+#[path = "draw_menu.rs"]
+mod menu;
 #[path = "draw_merged_missing.rs"]
 mod missing;
 #[path = "draw_split_selectors.rs"]
@@ -127,7 +129,11 @@ impl Model<'_> {
         let mut calls = hook
             .fields
             .iter()
-            .filter(|(k, v, _)| k == "run" && v != "commandlistskintexture");
+            .filter(|(k, v, _)| {
+                k == "run"
+                    && v != "commandlistskintexture"
+                    && !(field == "ib" && super::jane_split::maps(self, hook, v))
+            });
         let (_, command, call) = calls.next()?;
         let tail_auto = hook.has("drawindexed");
         if calls.next().is_some() || tail_auto && hook.one("drawindexed")?.1.start <= call.end {

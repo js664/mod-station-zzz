@@ -987,6 +987,101 @@ fn recover_missing_hooks_without_rewriting_toggles() -> Result<()> {
     }
     Ok(())
 }
+// Model a half-updated export with current streams and any one surviving
+// old binding. Exercise every profile without relying on titles or filenames.
+#[test]
+fn historical_recipe_coverage_and_partial_exports() -> Result<()> {
+    let mut fixtures = HashMap::new();
+    let mut tested = HashSet::new();
+    for rev in migrate::HISTORY.iter().filter(|r| {
+        r.split == "same"
+            && r.now.position != "-"
+            && r.joints.is_empty()
+            && r.then.parts.len() == r.now.parts.len()
+    }) {
+        let p = rev.now;
+        let old = &rev.then;
+        let (skin, fmt) = p.layout().unwrap();
+        let width = migrate::width(fmt);
+        if !fixtures.contains_key(&(skin, width)) {
+            let o = Outfit::new()?;
+            let mut src = o.resources("Example", "", 8, width, &[0, 1, 7])?;
+            if skin != 32 {
+                fs::OpenOptions::new().write(true).open(o.root.join("exampleblend.buf"))?
+                    .set_len((8 * skin) as u64)?;
+                src = src.replacen("stride = 32", &format!("stride = {skin}"), 1);
+            }
+            fixtures.insert((skin, width), (o, src));
+        }
+        let (o, resources) = &fixtures[&(skin, width)];
+        let export = |uv, output, ib, parts: &[(usize, usize)]| {
+            let mut s = conventional("Example", [p.blend, uv, output, ib], parts[0].1);
+            for (i, &(start, count)) in parts.iter().enumerate().skip(1) {
+                s += &format!("[TextureOverrideExamplePart{i}]\nhash = {ib}\nmatch_first_index = {start}\nmatch_index_count = {count}\nhandling = skip\nib = ResourceExampleAIB\ndrawindexed = auto\n");
+            }
+            s + resources
+        };
+        let expected = export(p.uv, p.output, p.ib, &p.parts);
+        for (role, from, to) in [
+            ("uv", old.uv, p.uv),
+            ("output", old.output, p.output),
+            ("ib", old.ib, p.ib),
+        ] {
+            if from == to || from == "-" || !tested.insert((&p.label, role, from)) {
+                continue;
+            }
+            assert!(recipes::PACK.aliases.iter().any(|a| {
+                a.profile == p.label && a.role == role && a.old == from
+            }), "Missing recipe for {} {role} {from}", p.label);
+            let mut data = if role == "ib" {
+                export(p.uv, p.output, old.ib, &old.parts)
+            } else {
+                expected.replace(to, from)
+            }.into_bytes();
+            let mut audit = Audit::default();
+            index_configs(&[(o.ini.clone(), data.clone())], &mut audit);
+            reconstruct::apply(&o.ini, &mut data, &[], &mut audit);
+            assert_eq!(String::from_utf8_lossy(&data), expected, "{} {role} {from}", p.label);
+            reconstruct::apply(&o.ini, &mut data, &[], &mut audit);
+            assert_eq!(audit.report.draw_fixes, 1, "{}", p.label);
+        }
+    }
+    assert!(tested.len() >= 111, "tested {} aliases", tested.len());
+    Ok(())
+}
+
+#[test]
+fn jane_partial_repair_requires_exact_draws_and_current_buffers() -> Result<()> {
+    let o = Outfit::new()?;
+    let src = conventional("Example", ["e42171df", "fa617c9a", "5721e4e7", "7b16a708"], 33780)
+        + "[TextureOverrideExampleB]\nhash = 7b16a708\nmatch_first_index = 33780\nhandling = skip\nib = ResourceExampleAIB\ndrawindexed = auto\n"
+        + &o.resources("Example", "", 8, 24, &[0, 1, 7])?;
+    let reconstruct = |src: &str| {
+        let mut bytes = src.as_bytes().to_vec();
+        let mut audit = Audit::default();
+        index_configs(&[(o.ini.clone(), bytes.clone())], &mut audit);
+        reconstruct::apply(&o.ini, &mut bytes, &[], &mut audit);
+        String::from_utf8(bytes).unwrap()
+    };
+    for bad in [
+        src.replace("match_first_index = 33780", "match_first_index = 33781"),
+        src.replace("match_index_count = 33780", "match_index_count = 33781"),
+        src.replace("stride = 24", "stride = 20"),
+        src.replace("7b16a708", "e2c0144e"),
+        src.replace("5721e4e7", "ffffffff"),
+    ] {
+        assert_eq!(reconstruct(&bad), bad);
+    }
+    let expected = src.replace("7b16a708", "3275b812")
+        .replace("5721e4e7", "74bc0b7f")
+        .replace("33780", "16986");
+    assert_eq!(reconstruct(&src), expected);
+    let (_, after) = o.round_trip(&src)?;
+    assert!(after.contains("match_first_index = 16986"));
+    assert!(after.contains("$style = 0,1,2"));
+    Ok(())
+}
+
 #[test]
 fn historical_filter_repair_is_exact_and_reversible() -> Result<()> {
     let o = Outfit::new()?;

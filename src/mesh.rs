@@ -60,6 +60,9 @@ pub(super) fn max_range(bytes: &[u8], width: usize, part: &Section) -> Option<us
         return None;
     }
     let mut high = None;
+    // Outfit selectors often reuse the same draw in many mutually exclusive
+    // branches. Validate every expression but scan each byte range just once.
+    let mut seen = HashSet::new();
     let mut budget = bytes.len().checked_mul(4)?;
     for (_, expr, _) in part.fields.iter().filter(|(k, _, _)| k == "drawindexed") {
         let args = expr.split(',').map(str::trim).collect::<Vec<_>>();
@@ -76,7 +79,10 @@ pub(super) fn max_range(bytes: &[u8], width: usize, part: &Section) -> Option<us
             }
             _ => return None,
         };
-        let draw = bytes.get(range)?;
+        let draw = bytes.get(range.clone())?;
+        if !seen.insert(range) {
+            continue;
+        }
         budget = budget.checked_sub(draw.len())?;
         for b in draw.chunks_exact(width) {
             let index = if width == 4 {

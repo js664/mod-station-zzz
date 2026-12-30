@@ -969,6 +969,9 @@ impl Ui {
             };
         } else {
             if !p.details {
+                if finished && let Some(hint) = r.reload_hint() {
+                    body = body.child(paragraph(hint, WARNING).flex_none());
+                }
                 if let Some(needed) = r.requirement {
                     body = body.child(crate::outfit_hint(needed));
                 }
@@ -1082,7 +1085,8 @@ impl Ui {
                     } else {
                         ""
                     };
-                    if !guide.is_empty() {
+                    if !guide.is_empty() && (r.reload_capacity == 0 || p.summary.estimated_weights)
+                    {
                         body = body.child(paragraph(guide, DIM).flex_none());
                     }
                 }

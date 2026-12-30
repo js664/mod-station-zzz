@@ -402,7 +402,7 @@ impl Ui {
             .size_full()
             .justify_center()
             .items_center()
-            .child(img(path).w_full().h_full().object_fit(ObjectFit::Contain));
+            .child(crate::covers::artwork(path).w_full().h_full().object_fit(ObjectFit::Contain));
         let stage = row()
             .min_h_0()
             .w_full()

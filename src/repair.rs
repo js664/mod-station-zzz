@@ -407,6 +407,8 @@ fn plan(path: &Path, data: &[u8], job: &mut Backup, audit: &mut Audit) -> Vec<u8
     let migrated =
         legacy::upgrade(path, cleaned.as_deref().unwrap_or(&data), &mut audit.report).or(cleaned);
     let source = migrated.as_deref().unwrap_or(&data);
+    let split = draws::jane_split::upgrade(path, source, job, &mut audit.report);
+    let source = split.as_deref().unwrap_or(source);
     let reconstructed = draws::reconstruction::apply(path, source, job, audit);
     let source = reconstructed.as_deref().unwrap_or(source);
     let all = sections(source);
@@ -837,6 +839,12 @@ fn run_scan(
     progress(90, "Applying verified changes".into());
     job.publish(backup, audit.report.recovered)?;
     for c in &job.edits {
+        if c.path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("ini"))
+        {
+            audit.report.check_capacity(&c.before, &c.after);
+        }
         audit
             .report
             .lines

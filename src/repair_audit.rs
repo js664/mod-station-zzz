@@ -14,11 +14,45 @@ pub struct Report {
     pub verified_draws: usize,
     pub optional_draws: usize,
     pub rebuildable: usize,
+    pub reload_capacity: usize,
     pub meshes: std::collections::BTreeMap<String, (usize, usize)>,
     pub path: PathBuf,
     pub title: String,
 }
 impl Report {
+    pub(crate) fn reload_hint(&self) -> Option<String> {
+        (self.reload_capacity > 0).then(|| format!(
+            "Press F10, then switch to another character and back once. This mesh now requests {} vertices. F10 alone cannot resize a loaded model.",
+            self.reload_capacity
+        ))
+    }
+    pub(super) fn check_capacity(&mut self, before: &[u8], after: &[u8]) {
+        if self.meshes.is_empty() {
+            return;
+        }
+        let old = sections(before);
+        let count = |s: &Section| {
+            s.value("override_vertex_count")
+                .parse::<usize>()
+                .unwrap_or(0)
+        };
+        for s in sections(after).iter().filter(|s| s.is_override()) {
+            let hash = s.value("hash");
+            let n = count(s);
+            if n > self.reload_capacity
+                && self
+                    .meshes
+                    .get(hash)
+                    .is_some_and(|&(verified, _)| verified == n)
+                && !old
+                    .iter()
+                    .any(|o| o.is_override() && o.value("hash") == hash && count(o) >= n)
+            {
+                self.reload_capacity = n;
+            }
+        }
+    }
+
     pub(super) fn issue(&mut self, s: impl AsRef<str>) {
         self.issues += 1;
         self.lines.push(format!("Note   {}", s.as_ref()));
@@ -323,10 +357,8 @@ impl Audit {
                     if candidates.is_empty()
                         && recovery::candidate(Path::new(name))
                         && self.resource_refs.contains_key(&s.name)
-                        && dir.join(name).parent().is_some_and(|parent| {
-                            parent
-                                .canonicalize()
-                                .is_ok_and(|p| p.starts_with(&self.root))
+                        && desired.strip_prefix(&self.root).is_ok_and(|rel| {
+                            crate::original_files::location(&self.root, rel).is_ok()
                         })
                         && fs::symlink_metadata(&desired)
                             .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
@@ -555,7 +587,9 @@ fn execute_inner(
             }
             a.report.missing.sort();
             a.report.missing.dedup();
-            if !a.report.meshes.is_empty() {
+            if let Some(hint) = a.report.reload_hint() {
+                a.report.lines.insert(0, hint);
+            } else if !a.report.meshes.is_empty() {
                 a.report.lines.insert(0,"Press F10 in ZZZ. After installing a larger outfit, reload the area once so the game can allocate space. F10 swap protection in Settings keeps space available while outfits are off.".into());
             }
             a.report.title = "Done".into();

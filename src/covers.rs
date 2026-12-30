@@ -10,6 +10,24 @@ use std::{
     sync::Arc,
 };
 
+#[path = "cover_motion.rs"]
+mod animated;
+pub(crate) use animated::validate_tile;
+
+fn is_format(path: &Path, ext: &str) -> bool {
+    path.extension()
+        .is_some_and(|s| s.eq_ignore_ascii_case(ext))
+}
+
+// GPUI only advances animations on stateful images. Key each GIF by its
+// immutable file so a replacement never reuses a stale frame index.
+pub(crate) fn artwork(path: PathBuf) -> gpui::Img {
+    let id = is_format(&path, "gif").then(|| SharedString::from(format!("art-{}", path.display())));
+    let mut image = img(path);
+    image.interactivity().element_id = id.map(Into::into);
+    image
+}
+
 const MAX_SIDE: u32 = 2048;
 const MAX_ZOOM: f32 = 4.;
 
@@ -88,7 +106,7 @@ fn read_image(path: &Path) -> Result<DynamicImage> {
             input.format(),
             Some(ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP)
         ),
-        "Choose a PNG, JPEG or WebP"
+        "Choose PNG, JPEG, WebP, GIF or MP4"
     );
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(16384);
@@ -115,8 +133,8 @@ fn read_image(path: &Path) -> Result<DynamicImage> {
     Ok(DynamicImage::ImageRgba8(img.into_rgba8()))
 }
 
-fn master(dir: &Path, file: &str) -> Option<(DynamicImage, Crop)> {
-    let name = file.strip_prefix("crop-")?.strip_suffix(".png")?;
+fn record<'a>(file: &'a str, suffix: &str) -> Option<(&'a str, u32, u32, u32)> {
+    let name = file.strip_prefix("crop-")?.strip_suffix(suffix)?;
     let mut parts = name.split('-');
     let key = parts.next()?;
     if key.len() != 64 || !key.bytes().all(|v| v.is_ascii_hexdigit()) {
@@ -128,6 +146,11 @@ fn master(dir: &Path, file: &str) -> Option<(DynamicImage, Crop)> {
     if parts.next().is_some() {
         return None;
     }
+    Some((key, x, y, n))
+}
+
+fn master(dir: &Path, file: &str) -> Option<(DynamicImage, Crop)> {
+    let (key, x, y, n) = record(file, ".png")?;
     let image = read_image(&dir.join("Originals").join(format!("{key}.png"))).ok()?;
     let crop = Crop::restore((image.width(), image.height()), x, y, n)?;
     Some((image, crop))
@@ -166,14 +189,44 @@ fn save(dir: &Path, image: &DynamicImage, crop: Crop) -> Result<String> {
     Ok(name)
 }
 
+enum Source {
+    Still(DynamicImage),
+    Animated(animated::Animation),
+}
+
 struct Art {
-    source: Arc<DynamicImage>,
+    source: Arc<Source>,
     preview: Arc<RenderImage>,
     crop: Crop,
     drag: Option<(Point<Pixels>, Crop)>,
 }
 impl Art {
     fn open(path: PathBuf, saved: Option<String>) -> Result<Self> {
+        let video = is_format(&path, "mp4");
+        if video || is_format(&path, "gif") {
+            let original = saved
+                .as_deref()
+                .and_then(|name| record(name, ".gif"))
+                .and_then(|(key, x, y, n)| {
+                    let file = home()
+                        .join("Covers")
+                        .join("Originals")
+                        .join(format!("{key}.gif"));
+                    let (animation, crop, frames) = animated::Animation::open(&file, false).ok()?;
+                    let restored = Crop::restore((crop.width, crop.height), x, y, n)?;
+                    Some((animation, restored, frames))
+                });
+            let (animation, crop, frames) = match original {
+                Some(saved) => saved,
+                None => animated::Animation::open(&path, video)?,
+            };
+            return Ok(Self {
+                source: Arc::new(Source::Animated(animation)),
+                preview: Arc::new(RenderImage::new(frames)),
+                crop,
+                drag: None,
+            });
+        }
         let (image, crop) =
             if let Some(source) = saved.and_then(|name| master(&home().join("Covers"), &name)) {
                 source
@@ -188,7 +241,7 @@ impl Art {
         }
         let preview = Arc::new(RenderImage::new(vec![image::Frame::new(pixels)]));
         Ok(Self {
-            source: Arc::new(image),
+            source: Arc::new(Source::Still(image)),
             preview,
             crop,
             drag: None,
@@ -259,7 +312,11 @@ impl Ui {
             return;
         };
         let id = ed.session.clone();
-        ed.busy = Some("Loading image…");
+        ed.busy = Some(if is_format(&path, "mp4") {
+            "Converting MP4 to GIF…"
+        } else {
+            "Loading cover…"
+        });
         ed.error = None;
         cx.notify();
         cx.spawn(async move |this, cx| {
@@ -278,7 +335,7 @@ impl Ui {
                             old.release(cx);
                         }
                     }
-                    Err(e) => ed.error = Some(format!("Could not open image · {e}")),
+                    Err(e) => ed.error = Some(format!("Could not open cover · {e}")),
                 }
                 cx.notify()
             });
@@ -291,12 +348,12 @@ impl Ui {
             return;
         };
         let id = ed.session.clone();
-        ed.busy = Some("Choosing image…");
+        ed.busy = Some("Choosing cover…");
         let prompt = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Choose a PNG, JPEG or WebP cover".into()),
+            prompt: Some("Choose a cover · PNG, JPEG, WebP, GIF or MP4".into()),
         });
         cx.spawn(async move |this, cx| {
             let paths = prompt.await;
@@ -371,7 +428,13 @@ impl Ui {
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
-                .spawn(async move { save(&home().join("Covers"), &image, crop) })
+                .spawn(async move {
+                    let dir = home().join("Covers");
+                    match image.as_ref() {
+                        Source::Still(img) => save(&dir, img, crop),
+                        Source::Animated(animation) => animation.save(&dir, crop),
+                    }
+                })
                 .await;
             let _ = this.update(cx, |s, cx| {
                 let Some(ed) = s.session(&id) else {
@@ -380,7 +443,7 @@ impl Ui {
                 ed.busy = None;
                 match result {
                     Ok(file) => s.publish_cover(Some(file), cx),
-                    Err(e) => ed.error = Some(format!("Could not write image · {e}")),
+                    Err(e) => ed.error = Some(format!("Could not save cover · {e}")),
                 }
                 cx.notify()
             });
@@ -434,11 +497,7 @@ impl Ui {
                     .items_center()
                     .gap_2()
                     .child(svg().path("picture").size(px(44.)).text_color(rgb(DIM)))
-                    .child(text(
-                        ed.busy.unwrap_or("Pick an image to start"),
-                        14.,
-                        WHITE,
-                    )),
+                    .child(text(ed.busy.unwrap_or("Pick a cover to start"), 14., WHITE)),
             );
         };
         let crop = art.crop;
@@ -452,6 +511,7 @@ impl Ui {
             })
             .child(
                 img(art.preview.clone())
+                    .id(("art-preview", art.preview.id.0))
                     .absolute()
                     .left(px(-(x as f32) * scale))
                     .top(px(-(y as f32) * scale))
@@ -526,14 +586,15 @@ impl Ui {
             .flex_1()
             .min_w_0()
             .h(px(side))
-            .gap_2()
+            .gap(px(if side < 270. { 4. } else { 8. }))
             .child(
                 skin::command("cover-file", "picture", 0x28ccff)
                     .w_full()
-                    .child("Choose image")
+                    .child("Choose artwork")
                     .on_click(cx.listener(|s, _, _, cx| s.choose_cover(cx))),
             )
-            .child(text("PNG, JPEG or WebP", 12., DIM))
+            .child(text("PNG, JPG, WebP, GIF, MP4", 12., DIM))
+            .child(text("MP4 · first 4 s at 60 fps", 12., DIM))
             .child(div().flex_1())
             .child(
                 row()

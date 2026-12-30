@@ -300,7 +300,7 @@ impl Ui {
                 .justify_center()
                 .map(|d| {
                     if let Some(path) = &item.cover {
-                        d.child(img(path.clone()).size_full().object_fit(ObjectFit::Cover))
+                        d.child(crate::covers::artwork(path.clone()).size_full().object_fit(ObjectFit::Cover))
                     } else {
                         d.child(svg().path("shirt").size(px(20.)).text_color(rgb(DIM)))
                     }

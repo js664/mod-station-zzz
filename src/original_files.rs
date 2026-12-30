@@ -233,7 +233,7 @@ fn valid_relative(p: &Path) -> bool {
 
 // A junction can point outside the library even though its lexical path
 // begins with the outfit folder. Reject linked components on both sides.
-fn location(root: &Path, rel: &Path) -> Result<PathBuf> {
+pub(crate) fn location(root: &Path, rel: &Path) -> Result<PathBuf> {
     ensure!(valid_relative(rel), "Unsafe resource path");
     let mut dir = root.to_owned();
     for piece in rel
@@ -242,10 +242,15 @@ fn location(root: &Path, rel: &Path) -> Result<PathBuf> {
         .components()
     {
         dir.push(piece);
+        // Texture add-ons may omit entire variant folders. Validate each
+        // existing ancestor without creating anything during the scan.
+        if absent(&dir)? {
+            continue;
+        }
         ensure!(regular(&dir)?.is_dir(), "Resource folder unavailable");
+        dir = dir.canonicalize()?;
+        ensure!(dir.starts_with(root), "Resource folder outside package");
     }
-    let dir = dir.canonicalize()?;
-    ensure!(dir.starts_with(root), "Resource folder outside package");
     Ok(dir.join(rel.file_name().context("Missing resource name")?))
 }
 
@@ -287,6 +292,17 @@ fn targets(input: &Path, root: &Path, missing: &[PathBuf]) -> Result<Targets> {
         }
     }
     ensure!(!paths.is_empty(), "All requested files already exist");
+    let nested: Vec<_> = paths
+        .iter()
+        .filter(|(_, file)| file.parent().is_some_and(|p| !p.exists()))
+        .collect();
+    if !nested.is_empty() {
+        let declared = bindings(root, &paths, &Transfer::default())?;
+        ensure!(
+            nested.iter().all(|(name, _)| declared.contains_key(*name)),
+            "Missing folder was not requested by the outfit"
+        );
+    }
     Ok(paths)
 }
 
@@ -457,6 +473,51 @@ fn gather(
         "No missing files matched the original archive and this outfit's INIs"
     );
     Ok(recovery)
+}
+
+// Only run in the installer’s private staging directory. Never copy a
+// parent controller over an add-on or publish a half-assembled package.
+pub(crate) fn prepare_nested(
+    page: u64,
+    file: &FileChoice,
+    payload: &Path,
+    token: &Transfer,
+    tx: &mpsc::Sender<Msg>,
+) -> Result<Option<u64>> {
+    let Some(dep) = Dependency::nested_release(page, file) else {
+        return Ok(None);
+    };
+    let root = payload.canonicalize()?;
+    let staging = tempfile::tempdir_in(root.parent().context("Missing staging area")?)?;
+    let history = staging.path().join("history");
+    let report = repair::execute(&root, &history, false, |_, _| {});
+    ensure!(
+        report.title == "Done" && report.fixes == 0 && !report.missing.is_empty(),
+        "Unexpected add-on layout"
+    );
+    let paths = targets(&root, &root, &report.missing)?;
+    token.check()?;
+    let _ = tx.send(Msg::Status("Downloading the matching base outfit…".into()));
+    let base = lookup(&dep.release(), token)?;
+    dep.validate(&base)?;
+    let archive = staging.path().join("base.zip");
+    download::run(&archive, &base, tx, token)?;
+    let content = staging.path().join("content");
+    fs::create_dir(&content)?;
+    store::extract(&archive, &content, true, token)?;
+    let files = dep.gather(&root, &content.canonicalize()?, &paths, token)?;
+    token.check()?;
+    let _ = tx.send(Msg::Status("Checking outfit variants…".into()));
+    let result = repair::recover(&root, &history, files, |_, _| {});
+    ensure!(
+        result.title == "Done"
+            && result.missing.is_empty()
+            && result.recovered == paths.len()
+            && result.verified_draws > 0,
+        "Could not verify the required base outfit"
+    );
+    token.check()?;
+    Ok(Some(base.id))
 }
 
 pub(crate) fn fetch(
@@ -657,6 +718,37 @@ mod tests {
         assert!(!path.exists() && !index.exists());
         assert_eq!(fs::read(existing)?, b"custom");
         assert_eq!(fs::read(p.join("Model/Avatar.ini"))?, bytes);
+        Ok(())
+    }
+
+    #[test]
+    fn missing_variant_directory_is_rebuilt_from_matching_declarations() -> Result<()> {
+        let t = tempfile::tempdir()?;
+        let (p, unpacked) = package(t.path())?;
+        let history = t.path().join("history");
+        fs::remove_dir(p.join("Model/Buffers"))?;
+        let ini = p.join("Model/Avatar.ini");
+        fs::write(
+            &ini,
+            format!(
+                "[TextureOverrideDemo]\nhash=adb3ff22\nvb0=ResourceBody\nib=ResourceBodyIB\ndrawindexed=3,0,0\n{INI}"
+            ),
+        )?;
+        let scan = repair::execute(&p, &history, false, |_, _| {});
+        assert_eq!(scan.missing.len(), 2, "{:?}", scan.lines);
+        let files = targets(&p, &p, &scan.missing)?;
+        let results = gather(&p, &unpacked, &files, &Transfer::default())?;
+        assert_eq!(results.len(), 2);
+        assert!(!p.join("Model/Buffers").exists());
+        let report = repair::recover(&p, &history, results, |_, _| {});
+        assert_eq!(report.recovered, 2, "{:?}", report.lines);
+        assert!(p.join("Model/Buffers/body.ib").exists());
+        assert!(
+            repair::execute(&p, &history, true, |_, _| {})
+                .title
+                .starts_with("Rolled back")
+        );
+        assert!(!p.join("Model/Buffers/body.ib").exists());
         Ok(())
     }
 

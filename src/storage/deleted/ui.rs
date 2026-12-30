@@ -21,7 +21,7 @@ fn thumb(art: Option<PathBuf>, glyph: &'static str, color: u32, side: f32) -> Di
                 .child(svg().path(glyph).size(px(24.)).text_color(rgb(color)))
                 .when_some(art, |d, p| {
                     d.child(
-                        img(p)
+                        crate::covers::artwork(p)
                             .absolute()
                             .inset_0()
                             .size_full()
@@ -38,6 +38,7 @@ impl Ui {
     }
 
     pub(crate) fn keep_mod(&mut self, cx: &mut Context<Self>) {
+        self.deletion.cancel_wait();
         self.confirm = false;
         self.picks.review = false;
         self.storage.confirm = false;
@@ -45,8 +46,11 @@ impl Ui {
         self.deletion.reviewed.clear();
         cx.notify();
     }
-    fn confirm_mod_delete(&mut self, cx: &mut Context<Self>) {
-        if !self.deletion.ready() { return; }
+    pub(in crate::storage) fn confirm_mod_delete(&mut self, cx: &mut Context<Self>) {
+        if !self.deletion.ready() {
+            self.wait_for_reload(cx);
+            return;
+        }
         if self.confirm && self.deletion.archive {
             self.finish_archive(cx);
             return;
@@ -84,6 +88,9 @@ impl Ui {
         cx.notify();
     }
     pub(crate) fn delete_dialog(&self, cx: &mut Context<Self>) -> Div {
+        if let Some((_, status)) = &self.deletion.waiting {
+            return self.reload_progress(*status, cx);
+        }
         if !self.confirm {
             return self.bulk_delete_dialog(cx);
         }
@@ -130,7 +137,7 @@ impl Ui {
                     14.,
                     0xffb49e,
                 ))
-                .when(!archive && !self.deletion.reload_required, |d| d.child(
+                .when(!archive, |d| d.child(
                     row()
                         .id("skip-delete")
                         .cursor_pointer()
@@ -161,30 +168,81 @@ impl Ui {
                             cx.notify()
                         })),
                 ))
-                .when(self.deletion.reload_required, |d| d.child(self.reload_check(cx)))
                 .child(self.delete_actions(cx)),
         )
     }
 
-    fn reload_check(&self, cx: &mut Context<Self>) -> Div {
-        let on = self.deletion.reload_confirmed;
-        col().gap_1()
-            .child(text("ZZZ may still be using these files.", 13., 0xffc867))
-            .child(text("Press F10 in ZZZ and wait for reload, or close the game.", 13., WHITE))
-            .child(row().id("acknowledge-reload").h(px(30.)).gap_2().cursor_pointer()
-                .child(row().size(px(21.)).justify_center().rounded(px(7.)).border_2()
-                    .border_color(rgb(if on { accent() } else { DIM }))
-                    .bg(rgb(if on { accent() } else { DARK }))
-                    .when(on, |d| d.child(icon("\u{e73e}").text_size(px(13.)).text_color(rgb(DARK)))))
-                .child(text("I reloaded after disabling or closed ZZZ", 14., WHITE))
-                .on_click(cx.listener(|s,_,_,cx| {
-                    s.deletion.reload_confirmed = !s.deletion.reload_confirmed;
-                    cx.notify()
-                })))
+    fn wait_for_reload(&mut self, cx: &mut Context<Self>) {
+        use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+        use reload::Progress;
+        if self.deletion.waiting.is_some() { return; }
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.deletion.waiting = Some((cancel.clone(), Progress::Switch));
+        cx.notify();
+        cx.spawn(async move |view, cx| {
+            let mut wait = cx.background_executor().spawn(async move {
+                reload::Wait::new(&root())
+            }).await;
+            loop {
+                if wait.listening() {
+                    for _ in 0..15 {
+                        cx.background_executor().timer(std::time::Duration::from_millis(30)).await;
+                        if cancel.load(Ordering::Acquire) || wait.manual_press() { break; }
+                    }
+                } else {
+                    cx.background_executor().timer(std::time::Duration::from_millis(250)).await;
+                }
+                if cancel.load(Ordering::Acquire) || view.upgrade().is_none() {
+                    break;
+                }
+                let (next, status) = cx.background_executor().spawn(async move {
+                    let status = wait.poll();
+                    (wait, status)
+                }).await;
+                wait = next;
+                let ongoing = view.update(cx, |s, cx| {
+                    if !s.delete_popup_open() { return false; }
+                    let Some((token, previous)) = &mut s.deletion.waiting else { return false; };
+                    if !Arc::ptr_eq(token, &cancel) { return false; }
+                    if status == Progress::Ready {
+                        s.deletion.waiting = None;
+                        s.deletion.reload_confirmed = true;
+                        s.pending_reload = false;
+                        s.confirm_mod_delete(cx);
+                        cx.notify();
+                        return false;
+                    }
+                    if *previous != status {
+                        *previous = status;
+                        cx.notify();
+                    }
+                    true
+                });
+                if !matches!(ongoing, Ok(true)) { break; }
+            }
+        }).detach();
+    }
+
+    fn reload_progress(&self, status: reload::Progress, cx: &mut Context<Self>) -> Div {
+        use reload::Progress;
+        let (heading, detail) = match status {
+            Progress::Switch => ("Switch to ZZZ", "Mod Station will press F10 once when ZZZ is in front. You can leave the keyboard alone."),
+            Progress::Saving => ("Waiting for ZZMI", "Reload requested. Keep ZZZ running for a few seconds. No second F10 needed."),
+            Progress::Manual => ("Waiting for ZZMI", "Use your reload shortcut once in ZZZ. If confirmation never arrives, closing ZZZ also finishes this safely."),
+            Progress::Exit => ("Waiting for ZZZ to close", "Mod Station could not verify a reload. Your files will stay in place until the game closes."),
+            Progress::Ready => unreachable!(),
+        };
+        preferences::modal().child(preferences::panel(406.)
+            .child(row().gap_2().child(skin::slashes(accent())).child(text(heading, 21., WHITE)))
+            .child(div().text_size(px(14.)).text_color(rgb(WHITE)).child(detail))
+            .child(div().text_size(px(13.)).text_color(rgb(DIM))
+                .child("Files stay in place until the reload is confirmed or ZZZ exits."))
+            .child(btn("cancel-safe-removal").child("Cancel and keep files")
+                .on_click(cx.listener(|s, _, _, cx| s.keep_mod(cx)))))
     }
 
     fn delete_actions(&self, cx: &mut Context<Self>) -> Div {
-        let ready = self.deletion.ready();
+        let reload = !self.deletion.ready();
         let archive = self.deletion.archive;
         row()
             .gap_3()
@@ -197,14 +255,19 @@ impl Ui {
                     .on_click(cx.listener(|s, _, _, cx| s.keep_mod(cx))),
             )
             .child(
-                control("delete-mod", if !ready { Face::Black } else if archive { Face::Accent } else { Face::Red })
+                control("delete-mod", if archive { Face::Accent } else { Face::Red })
                     .h(px(44.))
                     .flex_1()
                     .text_size(px(18.))
-                    .child(svg().path(if archive { "archive" } else { "trash" }).size(px(17.)).text_color(rgb(if ready { DARK } else { DIM })))
-                    .child(if archive { "Archive" } else { "Delete" })
-                    .when(!ready, |d| d.opacity(0.45).cursor_default())
-                    .when(ready, |d| d.on_click(cx.listener(|s, _, _, cx| s.confirm_mod_delete(cx)))),
+                    .child(svg().path(if archive { "archive" } else { "trash" }).size(px(17.)).text_color(rgb(DARK)))
+                    .when(reload, |d| d.text_size(px(14.)))
+                    .child(match (archive, reload) {
+                        (true, true) => "Reload & archive",
+                        (false, true) => "Reload & delete",
+                        (true, false) => "Archive",
+                        (false, false) => "Delete",
+                    })
+                    .on_click(cx.listener(|s, _, _, cx| s.confirm_mod_delete(cx))),
             )
     }
 
@@ -237,7 +300,7 @@ impl Ui {
             format!("Delete {count} mods?")
         };
         // Keep both actions in view and away from the original Delete button.
-        let reserve = if self.deletion.reload_required { 372. } else { 280. };
+        let reserve = 280.;
         let height = (count as f32 * 74.).min((self.tools.height - reserve).clamp(74., 330.));
         let mut info = vec![];
         if hidden > 0 {
@@ -348,7 +411,6 @@ impl Ui {
                     14.,
                     0xffb49e,
                 ))
-                .when(self.deletion.reload_required, |d| d.child(self.reload_check(cx)))
                 .child(self.delete_actions(cx)),
         )
     }
@@ -364,7 +426,7 @@ impl Ui {
         for (i, (title, note, on)) in [
             (
                 "Confirm before deleting",
-                "Single mods only. Bulk deletes and reload checks always ask.",
+                "Single mods only. Bulk deletes still ask. Reload protection stays on.",
                 !settings.skip_delete_confirmation,
             ),
             (
@@ -551,6 +613,7 @@ impl Ui {
                             restore: None,
                             retried: false,
                             skipped: String::new(),
+                            texture_base: None,
                             replace: None,
                         };
                         if s.queued(file_id) || s.add_jobs([j], cx) > 0 {

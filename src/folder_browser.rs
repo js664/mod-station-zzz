@@ -1,12 +1,6 @@
-//! Folder browsing and selection share one catalog. Only explicit mod keys are
-//! persisted. Installing another mod never silently adds it to a collection.
+//! Regular folders store explicit picks. Teams show the current installed
+//! catalog for each roster member, including future downloads.
 use super::*;
-
-#[derive(Clone, Default)]
-pub(super) struct Scope {
-    pub agent: Option<String>,
-    previous: Option<(String, ScrollHandle)>,
-}
 
 fn normalized(raw: &str) -> String {
     raw.chars()
@@ -65,7 +59,6 @@ pub(super) fn grouped(rows: &[Choice], indices: &[usize]) -> BTreeMap<String, Ve
 impl State {
     pub(super) fn begin_pick(&mut self) {
         self.before_pick = Some((
-            self.scope.clone(),
             std::mem::take(&mut self.query),
             std::mem::take(&mut self.scroll),
         ));
@@ -79,27 +72,13 @@ impl State {
         self.picked_agents.clear();
         let original = self.before_pick.take();
         if !saved && let Some(view) = original {
-            (self.scope, self.query, self.scroll) = view;
+            (self.query, self.scroll) = view;
         } else {
             self.reset_scope();
         }
     }
 
-    pub(super) fn enter_agent(&mut self, agent: String) {
-        self.scope.previous = Some((self.query.clone(), std::mem::take(&mut self.scroll)));
-        self.scope.agent = Some(agent);
-        self.typing = true;
-    }
-    pub(super) fn back_to_agents(&mut self) -> bool {
-        if self.scope.agent.take().is_none() {
-            return false;
-        }
-        (self.query, self.scroll) = self.scope.previous.take().unwrap_or_default();
-        self.typing = true;
-        true
-    }
     pub(super) fn reset_scope(&mut self) {
-        self.scope = Scope::default();
         self.scroll = ScrollHandle::new();
         self.query.clear();
         self.typing = true;
@@ -147,7 +126,9 @@ impl Ui {
             text(
                 match self.folders.kind {
                     Kind::Mods => "One grid of mods from any character.",
-                    Kind::Characters => "Pick characters now. Add their mods whenever you like.",
+                    Kind::Characters => {
+                        "Pick characters to see all their installed mods automatically."
+                    }
                 },
                 12.,
                 DIM,
@@ -232,16 +213,42 @@ impl Ui {
         )
     }
 
-    pub(super) fn adjacent_agents(&self) -> Option<(String, String)> {
-        let state = &self.folders;
-        let f = self.tools.settings.mod_folders.get(state.index)?;
-        let current = state.scope.agent.as_deref()?;
+    // A team is a return destination, not a second mod browser. Use the same
+    // selected agent, item list, live downloads and commands as the sidebar.
+    pub(crate) fn team_name(&self) -> Option<&str> {
+        if self.tools.page.is_some()
+            || self.show_queue
+            || self.storage.open
+            || self.general
+            || self.check.open
+        {
+            return None;
+        }
+        let name = self.folders.team.as_deref()?;
+        let f = self.tools.settings.mod_folders.get(self.folders.index)?;
+        (f.kind == Kind::Characters && f.name == name).then_some(name)
+    }
+
+    pub(crate) fn adjacent_agents(&self) -> Option<(String, String)> {
+        self.team_name()?;
+        let f = self.tools.settings.mod_folders.get(self.folders.index)?;
         let agents = self
             .roster_cards(&[], &[], f, false, "")
             .into_iter()
             .map(|(name, _)| name)
+            .filter(|n| self.agents.iter().any(|a| a.name.eq_ignore_ascii_case(n)))
             .collect::<Vec<_>>();
-        neighbors(&agents, current)
+        neighbors(&agents, &self.agent().name)
+    }
+
+    pub(crate) fn back_to_team(&mut self, cx: &mut Context<Self>) {
+        if self.team_name().is_none() || self.preset_locked() {
+            return;
+        }
+        self.folders.team = None;
+        self.expanded = None;
+        self.open_tools(manager::Page::Folders, cx);
+        self.scan_folder(cx);
     }
 
     pub(super) fn choose_agent(&mut self, agent: String, cx: &mut Context<Self>) {
@@ -253,22 +260,39 @@ impl Ui {
                 self.folders.picked_agents.insert(key, agent);
             }
         } else {
-            self.folders.enter_agent(agent);
+            self.jump_agent(agent, cx);
+            return;
         }
         self.chime(false);
         cx.notify();
     }
-    pub(super) fn jump_agent(&mut self, agent: String, cx: &mut Context<Self>) {
-        self.folders.scope.agent = Some(agent);
-        self.folders.scroll = ScrollHandle::new();
+    pub(crate) fn jump_agent(&mut self, agent: String, cx: &mut Context<Self>) {
+        if self.preset_locked() {
+            return;
+        }
+        let Some(f) = self.tools.settings.mod_folders.get(self.folders.index) else {
+            return;
+        };
+        if f.kind != Kind::Characters || !f.roster().contains_key(&agent.to_lowercase()) {
+            return;
+        }
+        let Some(i) = self
+            .agents
+            .iter()
+            .position(|a| a.name.eq_ignore_ascii_case(&agent))
+        else {
+            self.folders.feedback =
+                Some(("Character unavailable · Refresh this folder".into(), true));
+            cx.notify();
+            return;
+        };
+        let team = f.name.clone();
+        self.select_library(i, true, cx);
+        self.folders.team = Some(team);
         self.folders.feedback = None;
-        self.folders.query.clear();
-        self.field = Field::None;
-        self.chime(false);
-        cx.notify();
     }
 
-    pub(super) fn quick_agent(
+    pub(crate) fn quick_agent(
         &self,
         agent: String,
         next: bool,
@@ -305,159 +329,6 @@ impl Ui {
             .on_click(cx.listener(move |s, _, _, cx| s.jump_agent(agent.clone(), cx)))
     }
 
-    // Resolve only the catalog and download destination against the folder.
-    // The global library selection, its INIs and saved sidebar state stay put.
-    pub(crate) fn store_agent(&self) -> &Agent {
-        if self.folders.store_from_folder {
-            if let Some(name) = self.folders.scope.agent.as_deref() {
-                if let Some(agent) = self
-                    .agents
-                    .iter()
-                    .find(|a| a.name.eq_ignore_ascii_case(name))
-                {
-                    return agent;
-                }
-            }
-        }
-        self.agent()
-    }
-    fn folder_store(&mut self, cx: &mut Context<Self>) {
-        let Some(name) = self.folders.scope.agent.as_deref() else {
-            return;
-        };
-        let recognized = self
-            .agents
-            .iter()
-            .any(|a| a.id != other::ID && a.name.eq_ignore_ascii_case(name));
-        self.discard_creator();
-        self.general = !recognized;
-        self.catalog = None;
-        self.query.clear();
-        if self.general {
-            self.types = categories::Picker::default();
-        }
-        self.folders.store_from_folder = true;
-        self.browse(cx);
-        cx.notify();
-    }
-
-    pub(crate) fn return_to_folder_picker(&mut self, cx: &mut Context<Self>) {
-        if !std::mem::take(&mut self.folders.store_from_folder) {
-            return;
-        }
-        self.rx = None;
-        self.serial = self.serial.wrapping_add(1);
-        self.busy = false;
-        self.shop = false;
-        self.general = false;
-        self.query.clear();
-        self.catalog = None;
-        self.results.clear();
-        self.discard_creator();
-        self.detail = None;
-        self.page = 1;
-        self.open_tools(manager::Page::Folders, cx);
-        self.scan_folder(cx);
-        cx.notify();
-    }
-
-    pub(crate) fn folder_store_heading(&self, cx: &mut Context<Self>) -> Div {
-        let name = self.folders.scope.agent.as_deref().unwrap_or("Mods");
-        let folder = self
-            .tools
-            .settings
-            .mod_folders
-            .get(self.folders.index)
-            .map(|f| f.name.as_str())
-            .unwrap_or("Folder");
-        let title = fitted_label(
-            cx,
-            name,
-            (self.width - self.rail() - 310.).max(60.),
-            20.,
-            FontWeight::BLACK,
-            true,
-        );
-        col()
-            .flex_none()
-            .p_4()
-            .gap_3()
-            .child(
-                row()
-                    .gap_2()
-                    .child(
-                        action("folder-store-back", "back", 0xff8a30)
-                            .px_0()
-                            .w(px(39.))
-                            .tooltip(|_, cx| {
-                                cx.new(|_| polish::Tip("Back to installed mods")).into()
-                            })
-                            .on_click(cx.listener(|s, _, _, cx| s.return_to_folder_picker(cx))),
-                    )
-                    .child(
-                        col()
-                            .flex_1()
-                            .min_w_0()
-                            .child(text(title, 20., WHITE).truncate())
-                            .child(text(format!("{folder}  /  Add mods"), 12., DIM).truncate()),
-                    )
-                    .child(self.rating_picker(cx)),
-            )
-            .child(self.folder_tabs(true, cx))
-    }
-
-    pub(super) fn folder_tabs(&self, online: bool, cx: &mut Context<Self>) -> Div {
-        let mut line = row().flex_none().gap_2();
-        for store in [false, true] {
-            let on = store == online;
-            let tint = if store { 0xffdb26 } else { accent() };
-            let ink = if on { DARK } else { WHITE };
-            let tab = row()
-                .relative()
-                .flex_1()
-                .id(("folder-source", usize::from(store)))
-                .h(px(37.))
-                .gap_2()
-                .rounded_full()
-                .border_2()
-                .border_color(rgb(if on { DARK } else { LINE }))
-                .bg(rgb(if on { tint } else { DARK }))
-                .justify_center()
-                .text_color(rgb(ink))
-                .when(!on, |d| {
-                    d.cursor_pointer().hover(|v| v.border_color(rgb(tint)))
-                })
-                .map(|d| {
-                    if store {
-                        d.child(svg().path("banana").size(px(18.)).text_color(rgb(if on {
-                            DARK
-                        } else {
-                            tint
-                        })))
-                    } else {
-                        d.child(icon("\u{e8a9}").text_color(rgb(if on { DARK } else { tint })))
-                    }
-                })
-                .child(
-                    text(if store { "GameBanana" } else { "Installed" }, 14., ink)
-                        .font_family(skin::DISPLAY)
-                        .italic()
-                        .font_weight(FontWeight::BLACK),
-                )
-                .on_click(cx.listener(move |s, _, _, cx| {
-                    if !on {
-                        if store {
-                            s.folder_store(cx)
-                        } else {
-                            s.return_to_folder_picker(cx)
-                        }
-                    }
-                }));
-            line = line.child(tab);
-        }
-        line
-    }
-
     pub(super) fn folder_grid(
         &self,
         rows: &[Choice],
@@ -469,9 +340,7 @@ impl Ui {
     ) -> Stateful<Div> {
         let choosing = self.folders.choosing;
         let mut list = Vec::new();
-        let with_browse = !choosing
-            && self.folders.scope.agent.is_none()
-            && (!characters || f.roster().is_empty());
+        let with_browse = self.folders.index != ENABLED && !choosing && (!characters || f.roster().is_empty());
         if with_browse {
             list.push(Card::Browse);
         }
@@ -518,67 +387,19 @@ impl Ui {
             }
             grid = grid.child(line);
         }
-        if list.len() == usize::from(with_browse) {
-            if self.folders.query.trim().is_empty()
-                && let Some(name) = self.folders.scope.agent.as_deref()
-            {
-                let portrait = self
-                    .agents
-                    .iter()
-                    .find(|a| a.name.eq_ignore_ascii_case(name))
-                    .map(|a| avatar(a, 72.));
-                let empty = col()
-                    .flex_none()
-                    .items_center()
-                    .mt_5()
-                    .gap_2()
-                    .children(portrait)
-                    .child(text(
-                        if choosing {
-                            "No installed mods yet"
-                        } else {
-                            "No mods chosen yet"
-                        },
-                        18.,
-                        WHITE,
-                    ))
-                    .child(text(
-                        if choosing {
-                            "Find a mod, then return to Installed to select it."
-                        } else {
-                            "Choose from your library or download something new."
-                        },
-                        12.,
-                        DIM,
-                    ))
-                    .child(if choosing {
-                        action("empty-folder-online", "banana", 0xffde13)
-                            .child("GameBanana")
-                            .on_click(cx.listener(|s, _, _, cx| s.folder_store(cx)))
-                    } else {
-                        primary("empty-folder-pick")
-                            .child(icon("\u{e710}"))
-                            .child("Add mods")
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                s.choose_members(true, cx);
-                                s.scan_folder(cx);
-                            }))
-                    });
-                grid = grid.child(empty);
-            } else if !with_browse || !self.folders.query.trim().is_empty() {
-                grid = grid.child(
-                    text(
-                        if self.folders.query.trim().is_empty() {
-                            "No installed mods"
-                        } else {
-                            "No matches"
-                        },
-                        13.,
-                        DIM,
-                    )
-                    .ml_1(),
-                );
-            }
+        if list.len() == usize::from(with_browse)
+            && (!with_browse || !self.folders.query.trim().is_empty())
+        {
+            let label = if self.folders.query.trim().is_empty() {
+                if self.folders.index == ENABLED {
+                    "No mods enabled. Turn one on in a character library or Other."
+                } else {
+                    "No installed mods"
+                }
+            } else {
+                "No matches"
+            };
+            grid = grid.child(text(label, 13., DIM).ml_1());
         }
         grid
     }
@@ -587,7 +408,7 @@ impl Ui {
         let tint = f.tint();
         let size = (width * 0.31).clamp(35., 70.);
         let small = width < 169.;
-        let characters = f.kind == Kind::Characters && self.folders.scope.agent.is_none();
+        let characters = f.kind == Kind::Characters;
         let label = if characters {
             if small { "Add" } else { "Add characters" }
         } else if small {
@@ -603,8 +424,6 @@ impl Ui {
             }
         } else if small {
             "Installed mods"
-        } else if self.folders.scope.agent.is_some() {
-            "This character"
         } else {
             "All characters"
         };
@@ -695,7 +514,7 @@ impl Ui {
         } else if choosing {
             format!("{count} installed")
         } else if count == 0 {
-            "Add mods".to_owned()
+            "No mods installed".to_owned()
         } else {
             format!(
                 "{count} {} · {enabled} on",
@@ -800,49 +619,13 @@ impl Ui {
                     })),
             );
         }
-        let status = if self.folders.scope.agent.is_none() {
-            c.agent.as_str()
-        } else if choosing {
-            if on { "Selected" } else { "Add to folder" }
-        } else if c.live {
-            "Enabled"
-        } else {
-            "Disabled"
-        };
+        let status = c.agent.as_str();
         let hint = format!("{} · {}", c.agent, c.name);
-        let quick = !choosing && self.folders.scope.agent.is_some();
-        if quick {
-            face = face.child(
-                row()
-                    .id(("folder-options", i))
-                    .absolute()
-                    .top_1()
-                    .left_1()
-                    .size(px(29.))
-                    .rounded_full()
-                    .bg(rgba(0x080808ee))
-                    .cursor_pointer()
-                    .justify_center()
-                    .text_color(rgb(WHITE))
-                    .hover(|d| d.text_color(rgb(accent())))
-                    .child(icon("\u{e713}").text_size(px(14.)))
-                    .tooltip(|_, cx| cx.new(|_| polish::Tip("Mod settings and shortcuts")).into())
-                    .on_click(cx.listener(move |s, _, _, cx| {
-                        cx.stop_propagation();
-                        s.visit_member(i, cx)
-                    })),
-            );
-        }
-        let toggle_key = c.key.clone();
         let item = square(("folder-mod", i), width, checked.then_some(tint))
             .child(face)
             .child(caption(&c.name, status, tint, width, cx))
             .tooltip(move |_, cx| cx.new(|_| polish::DetailTip(hint.clone())).into())
             .on_click(cx.listener(move |s, _, _, cx| {
-                if quick {
-                    s.toggle_member(&toggle_key, cx);
-                    return;
-                }
                 if !choosing {
                     s.visit_member(i, cx);
                     return;
@@ -897,7 +680,7 @@ fn artwork(path: Option<std::path::PathBuf>, name: &str, width: f32, tint: u32) 
         .bg(rgb(motion::mix(0x202023, tint, 0.12)))
         .map(|d| {
             if let Some(path) = path {
-                d.child(img(path).size_full().object_fit(ObjectFit::Cover))
+                d.child(crate::covers::artwork(path).size_full().object_fit(ObjectFit::Cover))
             } else {
                 d.child(text(
                     name.chars().next().unwrap_or('?').to_string(),
@@ -994,46 +777,23 @@ mod tests {
         assert_eq!(grouped(&rows, &lookup(false, None, "")).len(), 2);
     }
     #[test]
-    fn back_restores_query_and_does_not_discard_cross_agent_picks() {
-        let mut state = State {
-            query: "blue".into(),
-            ..Default::default()
-        };
-        state.enter_agent("Jane Doe".into());
-        state.pending.insert("jane doe/blue".into());
-        state.query.clear();
-        assert!(state.back_to_agents());
-        assert_eq!(state.query, "blue");
-        assert_eq!(state.scope.agent, None);
-        assert!(state.pending.contains("jane doe/blue"));
-        assert!(!state.back_to_agents());
-    }
-
-    #[test]
-    fn cancel_restores_browse_scope_and_save_reveals_every_pick() {
+    fn cancel_restores_folder_search_and_save_reveals_every_pick() {
         let mut state = State {
             query: "red".into(),
             ..Default::default()
         };
-        state.enter_agent("Belle".into());
         state.begin_pick();
-        assert_eq!(state.query, "");
-        state.back_to_agents();
-        state.enter_agent("Trigger".into());
-        state.pending.insert("trigger/day trip".into());
+        state.query = "blue".into();
         state.end_pick(false);
-        assert!(state.pending.is_empty());
-        assert_eq!(state.scope.agent.as_deref(), Some("Belle"));
         assert_eq!(state.query, "red");
         state.begin_pick();
         state.end_pick(true);
-        assert!(state.scope.agent.is_none());
         assert!(state.query.is_empty());
         assert!(!state.choosing);
     }
 
     #[test]
-    fn empty_characters_are_searchable_and_survive_save_without_auto_adding_mods() {
+    fn team_includes_future_downloads_without_saving_extra_keys() {
         let mut folder: Folder =
             serde_json::from_str(r#"{"name":"Team","kind":"characters","members":["belle/red"]}"#)
                 .unwrap();
@@ -1049,18 +809,51 @@ mod tests {
             &collection::Settings::default(),
         )
         .unwrap();
-        let visible = super::visible(&rows, &folder.members, false, None, "");
-        assert!(visible.is_empty());
+        let keys = folder.installed(rows.iter().map(|r| &r.key));
+        let visible = super::visible(&rows, &keys, false, None, "");
+        assert_eq!(visible, [0]);
         let shown = super::roster(all.into_iter(), &rows, &visible, &folder, false, "");
         assert_eq!(
             shown,
             vec![
                 ("Belle".to_owned(), vec![]),
-                ("Soldier 11".to_owned(), vec![])
+                ("Soldier 11".to_owned(), vec![0])
             ]
         );
         assert_eq!(folder.members.len(), 1);
     }
+    #[test]
+    fn teams_include_active_and_inactive_mods_only_for_their_roster() {
+        let mut folder: Folder = serde_json::from_str(
+            r#"{"name":"Default team","kind":"characters","members":["zhu yuan/old"],"characters":["Robin","Trigger","Zhu Yuan"]}"#
+        ).unwrap();
+        let paths = [
+            "Robin/Red",
+            "Trigger/DISABLED_Red",
+            "Trigger/Blue",
+            "Zhu Yuan/New",
+            "Belle/Red",
+        ];
+        let rows =
+            preset_edit::choices(paths.map(PathBuf::from).to_vec(), &Default::default()).unwrap();
+        let keys = folder.installed(rows.iter().map(|r| &r.key));
+        assert_eq!(keys.len(), 4);
+        assert!(keys.contains("trigger/red"));
+        assert!(!keys.contains("belle/red"));
+        assert!(!keys.contains("zhu yuan/old"));
+        assert_eq!(visible(&rows, &keys, false, None, "red").len(), 2);
+        let mut roster = folder.roster();
+        roster.remove("trigger");
+        folder.set_roster(&roster);
+        assert_eq!(folder.installed(rows.iter().map(|r| &r.key)).len(), 2);
+        folder.kind = Kind::Mods;
+        assert_eq!(
+            folder.installed(rows.iter().map(|r| &r.key)).as_ref(),
+            &folder.members
+        );
+        assert_eq!(folder.members.len(), 1);
+    }
+
     #[test]
     fn removing_one_character_unlinks_only_their_own_picks() {
         let mut folder:Folder=serde_json::from_str(r#"{"name":"Team","kind":"characters","members":["belle/red","belle/old","jane doe/day"]}"#).unwrap();

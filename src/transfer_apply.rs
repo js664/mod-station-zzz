@@ -240,6 +240,11 @@ fn prepare(
                 &mut vec![0; 65536],
                 |_| meter.check(),
             )?;
+            let gif = image::guess_format(&bytes)? == image::ImageFormat::Gif;
+            ensure!(gif == (c.path == "gif"), "Mismatched GIF cover format");
+            if gif {
+                crate::covers::validate_tile(&bytes)?;
+            }
             let dim = image::ImageReader::new(std::io::Cursor::new(&bytes))
                 .with_guessed_format()?
                 .into_dimensions()?;

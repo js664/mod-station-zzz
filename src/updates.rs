@@ -80,6 +80,7 @@ impl Offer {
             restore: None,
             retried: false,
             skipped: String::new(),
+            texture_base: None,
             agent: self.src.agent.clone(),
             file: self.choices[self.index].clone(),
             listing: self.src.listing.clone(),
@@ -335,6 +336,7 @@ pub fn replace(
     payload: &Path,
     file: &FileChoice,
     token: &store::Transfer,
+    texture_base: Option<&str>,
 ) -> Result<()> {
     replace_in(
         &root(),
@@ -344,6 +346,7 @@ pub fn replace(
         payload,
         file,
         token,
+        texture_base,
     )
 }
 fn replace_in(
@@ -354,6 +357,7 @@ fn replace_in(
     payload: &Path,
     file: &FileChoice,
     token: &store::Transfer,
+    texture_base: Option<&str>,
 ) -> Result<()> {
     ensure!(
         !dirs
@@ -376,6 +380,13 @@ fn replace_in(
     token.check()?;
     preserve(&path, payload)?;
     let mut v = metadata(&path);
+    if let Some(key) = texture_base {
+        if key != src.key || v["textureBase"].is_null() {
+            v["textureBase"] = key.into();
+        }
+    } else if let Some(obj) = v.as_object_mut() {
+        obj.remove("textureBase");
+    }
     v["source"]["fileId"] = file.id.into();
     v["source"]["fileAdded"] = file.added.into();
     v["source"]["fileName"] = file.name.clone().into();
@@ -448,7 +459,7 @@ mod tests {
         fs::write(stage.join("main.ini"), "[KeyJacket]\nkey = z\n$variant=2")?;
         let cancel = store::Transfer::default();
         cancel.cancel();
-        let replace = |token| replace_in(&root, &archive, vec![p.clone()], &src, &stage, &f, token);
+        let replace = |token| replace_in(&root, &archive, vec![p.clone()], &src, &stage, &f, token, None);
         assert!(replace(&cancel).is_err());
         assert!(!archive.exists());
         assert_eq!(source(&p).unwrap().file, 1);
@@ -549,6 +560,26 @@ mod tests {
             fs::read_to_string(&p)?,
             revised.replace("= u", "= k").replace("= j", "= ctrl j")
         );
+        Ok(())
+    }
+
+    #[test]
+    fn merged_controls_cannot_overwrite_the_same_binding_twice() -> Result<()> {
+        let d = tempfile::tempdir()?;
+        let old = d.path().join("old");
+        let new = d.path().join("new");
+        fs::create_dir(&old)?;
+        fs::create_dir(&new)?;
+        let incoming = "[KeyCycle]\nkey=ctrl shift k\n$color=0,1\n";
+        fs::write(old.join("body.ini"), incoming.replace("ctrl shift k", "j"))?;
+        fs::write(old.join("face.ini"), incoming.replace("ctrl shift k", "u"))?;
+        for name in ["body.ini", "merged.ini"] {
+            let target = new.join(name);
+            fs::write(&target, incoming)?;
+            assert!(preserve(&old, &new).is_err());
+            assert_eq!(fs::read_to_string(&target)?, incoming);
+            fs::remove_file(target)?;
+        }
         Ok(())
     }
 

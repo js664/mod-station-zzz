@@ -12,6 +12,9 @@ struct Review {
     files: Vec<PathBuf>,
     issues: Vec<String>,
     complete: usize,
+    texture_base: Option<String>,
+    texture_files: Vec<PathBuf>,
+    options: Vec<(String, String)>,
 }
 impl State {
     pub(super) fn open(&self) -> bool {
@@ -59,7 +62,17 @@ fn validate(path: &Path) -> Result<String> {
     );
     Ok(name)
 }
+#[cfg(test)]
 fn install(base: &Path, agent: &str, path: &Path, token: &store::Transfer) -> Result<PathBuf> {
+    install_with_base(base, agent, path, token, None)
+}
+fn install_with_base(
+    base: &Path,
+    agent: &str,
+    path: &Path,
+    token: &store::Transfer,
+    texture_base: Option<&str>,
+) -> Result<PathBuf> {
     let name = validate(path)?;
     ensure!(
         queue::safe_component(agent) && base.is_dir(),
@@ -75,12 +88,20 @@ fn install(base: &Path, agent: &str, path: &Path, token: &store::Transfer) -> Re
         .tempdir_in(base.parent().context("No staging area")?)?;
     let payload = stage.path().join("content");
     fs::create_dir(&payload)?;
-    store::extract(
+    let pack = store::unpack(
         path,
         &payload,
         path.extension().unwrap().eq_ignore_ascii_case("zip"),
         token,
     )?;
+    let payload = if let Some(pack) = pack {
+        let variant = stage.path().join("variant");
+        pack.build(&dest, texture_base, &variant, token)?;
+        variant
+    } else {
+        ensure!(texture_base.is_none(), "Archive changed since review");
+        payload
+    };
     token.check()?;
     fs::create_dir_all(&dest)?;
     ensure!(collection::real(&dest), "Invalid character folder");
@@ -161,6 +182,9 @@ impl Ui {
             files: paths.to_vec(),
             issues: vec![],
             complete: 0,
+            texture_base: None,
+            texture_files: vec![],
+            options: vec![],
         });
         cx.notify()
     }
@@ -183,6 +207,7 @@ impl Ui {
         }
         let agent = v.agent.clone();
         let paths = v.files.clone();
+        let texture_base = v.texture_base.clone();
         let token = store::Transfer::default();
         self.dropped.busy = Some(token.clone());
         cx.notify();
@@ -199,9 +224,11 @@ impl Ui {
                     .to_string();
                 let t = token.clone();
                 let a = agent.clone();
+                let file = path.clone();
+                let key = texture_base.clone();
                 let result = cx
                     .background_executor()
-                    .spawn(async move { install(&root(), &a, &path, &t) })
+                    .spawn(async move { install_with_base(&root(), &a, &file, &t, key.as_deref()) })
                     .await;
                 if result.is_ok() {
                     ok += 1
@@ -211,6 +238,12 @@ impl Ui {
                         if let Some(v) = &mut s.dropped.review {
                             v.complete += 1;
                             if let Err(e) = result {
+                                if e.to_string().starts_with(store::textures::NEEDS_BASE) {
+                                    v.texture_files.push(path);
+                                    if v.options.is_empty() {
+                                        v.options = store::textures::bases(&root().join(&v.agent));
+                                    }
+                                }
                                 v.issues.push(format!("{name} · {e}"))
                             }
                         }
@@ -267,6 +300,37 @@ impl Ui {
         }
         for issue in &r.issues {
             files = files.child(text(issue.clone(), 13., 0xff9365).flex_none())
+        }
+        if !busy && !r.texture_files.is_empty() {
+            files = files.child(text(
+                "Choose the required base to make separate disabled copies.",
+                13.,
+                WHITE,
+            ));
+            if r.options.is_empty() {
+                files = files.child(text(
+                    "Install the base outfit first, then drop the texture packs again.",
+                    13.,
+                    DIM,
+                ));
+            }
+            for (i, (key, label)) in r.options.iter().enumerate() {
+                let key = key.clone();
+                files = files.child(
+                    btn(("drop-base", i))
+                        .flex_none()
+                        .child(text(label.clone(), 13., WHITE).truncate())
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            if let Some(v) = &mut s.dropped.review {
+                                v.files = std::mem::take(&mut v.texture_files);
+                                v.texture_base = Some(key.clone());
+                                v.issues.clear();
+                                v.complete = 0;
+                                s.begin_drop(cx);
+                            }
+                        })),
+                );
+            }
         }
         preferences::modal().child(
             preferences::panel(530.)
