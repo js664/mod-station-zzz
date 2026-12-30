@@ -1,0 +1,13 @@
+name: Release published
+on:
+  release:
+    types: [published, edited]
+
+# Signal the main-branch Pages workflow without granting tag jobs access
+# to the deployment environment. No checkout or artifact handoff.
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Refresh the public download page"
